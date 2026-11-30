@@ -24,6 +24,9 @@ candidates to stop first (idle workers, pend commanders) before creating the new
    - that until the Mayor names its Inbox project folder, it reports by `report.sh`
      (urgent with `--urgent yes`) and in its own pane, never in the Inbox;
    - that it reports a fixed issue ID and any delegation by `report.sh --kind other`;
+   - when the roster has a resident PR review commander, its name, and that after
+     opening a PR the commander asks it for the review directly through
+     `mayor.sh relay` (commander-brief.md §6);
    - that outward actions still need the human's direct confirmation.
    Filing the issue and a desk note follow the commander's own rules; relay the human's
    instructions about them verbatim instead of adding Mayor defaults.
