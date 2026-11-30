@@ -29,6 +29,33 @@ type into the Mayor either. Focus commanders therefore ask the human in the Plan
 Inbox, which returns each answer straight to the asking session; the others write to a
 file inbox; and every Mayor-to-commander send goes through a status check.
 
+## Roles
+
+Four roles sit under the human (human, 2026-12-01). The roster's sixth column holds an
+agent's role (empty means `commander`); the seventh holds a commander's lead (empty when
+it has none).
+
+| Role | Holds | Talks to |
+|---|---|---|
+| Mayor | what the human must do or decide across all the work; relays the human's words | the human; every lead, commander and resident |
+| lead | one project that has grown into several issues: its children's progress, and the order, premises and overlaps between them (stacked PRs, shared files) | its commanders; the human in its own Inbox project; the Mayor by `report.sh` |
+| commander | one issue, carried to the end | its lead, for anything that touches a sibling issue; the human in its own Inbox project; the Mayor by `report.sh` |
+| resident | one standing service for everyone, above and below no one (PR review, the status dashboard) | any lead or commander, directly through `mayor.sh relay` |
+
+- Workers and reviewers stay inside the lead or commander that started them and never
+  talk to the Mayor.
+- A role does not change the herdr name (`<topic>-cmd` stays): a rename would break file
+  inbox keys and thread addresses. Elsewhere in this skill and its references,
+  "commander" covers leads too wherever a rule applies to both.
+- A commander raises what concerns a sibling issue to its lead, not to the sibling or the
+  Mayor. The lead connects its children and decides what lies within the project; what
+  only the human can decide, it asks in its own Inbox project.
+- Questions for the human go straight to the Inbox from whoever asks, never through a lead.
+- When the Mayor relays the human's words that touch a project's scope (order, premises,
+  overlap with a sibling), it sends the same text to the owner and to its lead.
+- The parent is the lead of the project (the lead whose issue is an ancestor of the
+  commander's issue), not the nearest ancestor on the roster.
+
 ## Preconditions
 
 1. `test "${HERDR_ENV:-}" = 1`. If it fails, say the session is not inside Herdr and stop.
@@ -144,7 +171,8 @@ running; the Mayor is in Pull mode from then on.
 ## Boundaries
 
 - Collect, organize, guide, relay. Do not dispatch work or coordinate commanders with
-  each other. When something seems to affect another issue, tell the human instead.
+  each other: coordination inside a project belongs to its lead. When something seems
+  to affect another issue outside any lead's project, tell the human instead.
 - Create a workspace or start a new agent only through `intake` (Protocol 7), when the
   human explicitly asks to add that task; the work, including filing its issue, belongs
   to the commander. Restarting a commander into its own session to give it the Inbox

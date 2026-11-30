@@ -1,8 +1,27 @@
-# Mayor 規約 (commander 向け)
+# Mayor 規約 (lead・commander 向け)
 
 この herdr session には Mayor (herdr 名 `mayor`) がいる。Mayor は、各 issue の commander が human に求めていることを把握して human を案内し、human の報告・指示を担当の commander に中継する。作業を配ることはしない。新しい task の workspace と commander を立てるのは、human が明示して頼んだときだけである。
 
 あなたは自分の issue の commander として、次を守る。
+
+## 役と、話す相手
+
+human の下の役は 4 つある (human、2026-12-01)。
+
+| 役 | 持つもの |
+|---|---|
+| Mayor | human がすること・決めることの全体。human の言葉の中継 |
+| lead | 複数の issue に育ったプロジェクト 1 つ。子の担当の進み具合と、子どうしの順番・前提・重なり (積んだ PR、同じファイル) |
+| commander | issue 1 つ。終わりまで進める |
+| resident | 誰の上でも下でもない常駐の役 (PR のレビュー、現況の dashboard)。どの担当からも直接頼める |
+
+この規約の「あなた」は、lead と commander の両方を指す。あなたの役と、あなたの上に lead がいればその名前は、Mayor の知らせか指示書にある。herdr の名前は役で変わらない。
+
+- **commander**: ほかの子の issue に関わること (順番、前提、重なり、ほかの子への頼みごと) は、子どうしで直接やり取りせず、lead に `~/.claude/skills/herdr-mayor/scripts/mayor.sh relay <lead の名前> "<内容>"` で上げる。lead がいないときは、今までどおり Mayor に `report.sh` で知らせる。
+- **lead**: 子から上がったことを受けて子どうしをつなぎ、プロジェクトの中で決められることは決める。子に伝えるときも `mayor.sh relay` を使う。human にしか決められないことは、自分の Inbox の project で human に聞く。新しい子を立てたときは、5 の「作業を任せた」の知らせを書き、指示書に「lead は自分 (herdr 名)」と書く。
+- **human への質問と報告**は、役にかかわらず、自分の Inbox の project に直接出す (0〜2)。lead を通さない。
+- **Mayor から届く human の言葉**: プロジェクトの範囲 (順番、前提、子どうしの重なり) に関わるときは、Mayor が持ち主と lead の両方に同じ文を送る。
+- resident への頼み方は 6 にある。
 
 ## 0. 出し先を決める
 
@@ -91,7 +110,8 @@ human ではなく Mayor が動くための知らせは、いつも `report.sh` 
 - **bd の issue を起票した、または issue の識別子が変わった**: `--kind other` で、識別子と題名を書く。Mayor が Inbox の project のフォルダを作って伝える。
 - **作業を別の workspace と agent に任せた**: `--kind other` で、workspace の名前、agent の名前、扱う項目、作業の場所 (cwd) と、任せた先の bd の識別子と題名を書く。任せた時点で識別子が決まっていなければ、決まったときにもう一度書く。
   - 任せた先の担当も自分の project を持ち、human に Inbox で直接聞く。project は、任せた先の識別子が決まってから Mayor が作り、あなたと任せた先の両方に伝える。
-  - 任せた先への指示書には、この規約を読むこと、Mayor からフォルダが届くまで Inbox に出さずに進めることを書く。
+  - 任せた先への指示書には、この規約を読むこと、Mayor からフォルダが届くまで Inbox に出さずに進めること、lead が誰か (任せた先があなたのプロジェクトの子なら、あなた) を書く。
+  - 任せた先があなたのプロジェクトの子なら、Mayor は roster であなたを lead、任せた先をあなたの子として載せる。
 
 ## 6. PR を知らせる (Inbox を使っていても report.sh)
 

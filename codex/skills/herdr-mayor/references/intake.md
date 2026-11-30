@@ -24,7 +24,9 @@ candidates to stop first (idle workers, pend commanders) before creating the new
    - that until the Mayor names its Inbox project folder, it reports by `report.sh`
      (urgent with `--urgent yes`) and in its own pane, never in the Inbox;
    - that it reports a fixed issue ID and any delegation by `report.sh --kind other`;
-   - when the roster has a resident PR review commander, its name, and that after
+   - when the new commander sits under a lead, the lead's name, and that it raises what
+     concerns a sibling issue to that lead (commander-brief.md, 役と、話す相手);
+   - when the roster has a resident PR reviewer, its name, and that after
      opening a PR the commander asks it for the review directly through
      `mayor.sh relay` (commander-brief.md §6);
    - when the roster has a resident dashboard keeper, its name and ROOT, and that the
@@ -58,7 +60,10 @@ candidates to stop first (idle workers, pend commanders) before creating the new
 6. **Delegations.** When a commander hands part of its work to a new workspace and agent,
    it reports the workspace, agent, item, cwd and the delegate's issue ID by
    `report.sh --kind other` (again once the ID is fixed, if it was not yet). Add the delegate to the
-   roster as a commander of its own. Once the ID is fixed, run `project` for the delegate
+   roster as a commander of its own, with the project's lead in the seventh column. If the
+   delegating agent is not a lead yet and the delegate's issue is its child, set its sixth
+   column to `lead` and tell it once by a `[mayor から]` notice that it is now the lead of
+   that project (commander-brief.md, 役と、話す相手). Once the ID is fixed, run `project` for the delegate
    and relay the folder to both the delegate and its parent. If the delegate's brief does
    not point at `references/commander-brief.md`, send it the Protocol 2 brief. It asks
    the human in the Inbox directly, in its own project.
