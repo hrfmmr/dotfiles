@@ -2,7 +2,8 @@
 # Mayor side helpers. State lives in $MAYOR_HOME (default ~/.local/state/herdr-mayor):
 #   inbox.md    commanders append human-todo lines here (scripts/report.sh)
 #   cursor      last inbox line the Mayor has processed
-#   roster.tsv  pane_id <TAB> name <TAB> issue <TAB> workspace label <TAB> priority  (# lines ignored)
+#   roster.tsv  pane_id <TAB> name <TAB> issue <TAB> workspace label <TAB> priority
+#               [<TAB> role (lead|commander|resident, empty=commander) <TAB> parent lead]  (# lines ignored)
 #               priority is focus (escalate to the human) or pend (hold in the ledger); empty = focus
 #   seen        conditions the watcher already reported (blocked / gone / name_lost)
 #   config      ledger=<path to the human-facing ledger note>
@@ -57,7 +58,7 @@ cmd_init() {
   mkdir -p "$home"
   touch "$inbox" "$seen_f"
   [ -f "$cursor_f" ] || echo 0 > "$cursor_f"
-  [ -f "$roster" ] || printf '# pane_id\tname\tissue\tworkspace\tpriority\n' > "$roster"
+  [ -f "$roster" ] || printf '# pane_id\tname\tissue\tworkspace\tpriority\trole\tparent\n' > "$roster"
   if [ -n "$ledger" ]; then
     printf 'ledger=%s\n' "$ledger" > "$config"
   fi
@@ -113,7 +114,7 @@ cmd_ack() {
 conditions() {
   local list pane name issue ws prio row status got
   list=$1
-  while IFS=$'\t' read -r pane name issue ws prio; do
+  while IFS=$'\t' read -r pane name issue ws prio _role _parent; do
     case "$pane" in ''|\#*) continue ;; esac
     row=$(jq -r --arg p "$pane" '.result.agents[] | select(.pane_id == $p) | "\(.agent_status)\t\(.name // "")"' <<<"$list")
     if [ -z "$row" ]; then
@@ -187,7 +188,7 @@ cmd_status() {
   list=$(herdr agent list) || die "herdr agent list failed"
   acked=$(sed -nE 's/.*\| from=([^|]*) \|.*\| kind=ack \|.*/\1/p' "$inbox" | sort -u)
   printf 'name\tissue\tpriority\tstatus\tacked\n'
-  while IFS=$'\t' read -r pane name issue ws prio; do
+  while IFS=$'\t' read -r pane name issue ws prio _role _parent; do
     case "$pane" in ''|\#*) continue ;; esac
     row=$(jq -r --arg p "$pane" '.result.agents[] | select(.pane_id == $p) | "\(.agent_status)\t\(.name // "")"' <<<"$list")
     if [ -z "$row" ]; then st=gone; else
