@@ -6,6 +6,7 @@ All files are UTF-8 JSON. Unknown fields are ignored, so owners may keep extra f
 |---|---|
 | `updated_at` | when the content was last written, `YYYY-MM-DD HH:MM` local time; drives the freshness colour |
 | `updated_by` | the writer's name |
+| `checked_at` | optional: when the owner last checked the section and found nothing to change. The freshness colour uses the later of the two times, and the page shows "unchanged (checked MM-DD)". Never bump `updated_at` for a check |
 
 Status words used by `phases[].status` and `rows[].status`: `done`, `in_progress`, `waiting`, `not_started` (other strings are shown as is).
 

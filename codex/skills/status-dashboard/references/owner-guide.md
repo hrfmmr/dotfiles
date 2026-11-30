@@ -6,7 +6,7 @@ You own the content of your project's section because you hold its context. The 
 2. Write each file to a temp name in the same folder, then `mv` it into place, so a rebuild never reads half a file. When you rewrite several files in one pass, create `data/<your project>/.writing` first and delete it after the last `mv`.
    If you keep your own source of truth elsewhere, export it into this layout with a script after each update; never maintain two copies by hand.
 3. Stamp `updated_at` (now) and `updated_by` (your name) on every file you change.
-4. Update at each major step: a milestone done, a decision made, a new question for the human, a blocker. Also when the keeper says your section is stale.
+4. Update at each major step: a milestone done, a decision made, a new question for the human, a blocker. When the keeper says your section is stale and nothing has changed, write `checked_at` (now) instead and leave `updated_at` alone.
 5. Keep `human_turn` exact: add what the human must do or decide with the thread where they answer; remove it once done.
 6. Link threads by id (`thread_id`), never by localhost URL.
 7. Draw diagrams with numbered arrows (①②③…) and point at the numbers from captions. In milestone steps, draw what the step adds as `new`; leave later parts out.

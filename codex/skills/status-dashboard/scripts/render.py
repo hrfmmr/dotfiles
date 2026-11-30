@@ -158,16 +158,24 @@ def parse_ts(s):
     return None
 
 
+def seen(obj):
+    """Latest of updated_at (content written) and checked_at (checked, unchanged)."""
+    ts = [t for t in (parse_ts(obj.get(k) or "") for k in ("updated_at", "checked_at")) if t]
+    return max(ts) if ts else None
+
+
 def fresh(obj, now, stale_h):
     ts = obj.get("updated_at")
     by = obj.get("updated_by") or "?"
-    t = parse_ts(ts) if ts else None
+    t = seen(obj)
     if not t:
         return '<span class="chip risk">書いた日時なし</span>'
     age = (now - t).total_seconds() / 3600
     cls = "risk" if age > stale_h * 2 else "wait" if age > stale_h else "done"
     word = "古い" if age > stale_h else "新しい"
-    return f'<span class="chip {cls}" title="{word}">{e(ts)} · {e(by)}</span>'
+    ut, ct = parse_ts(ts or ""), parse_ts(obj.get("checked_at") or "")
+    chk = f' · 変わりなし ({ct.strftime("%m-%d")} 確認)' if ct and (not ut or ct > ut) else ""
+    return f'<span class="chip {cls}" title="{word}">{e(ts or "?")} · {e(by)}{chk}</span>'
 
 
 def lst(xs):
@@ -446,7 +454,7 @@ def overview_section(L, projects, now, stale_h, cfg):
         cp = p.get("current_position") or {}
         ht = p.get("home_thread") or {}
         at = all_turns(p)
-        stale = [it["id"] for it in p["_issues"] if (lambda t: not t or (now - t).total_seconds() / 3600 > stale_h)(parse_ts(it.get("updated_at") or ""))]
+        stale = [it["id"] for it in p["_issues"] if (lambda t: not t or (now - t).total_seconds() / 3600 > stale_h)(seen(it))]
         rows.append(f"""<tr><td>{nav('p:' + p['id'], '<b>' + e(p['id']) + '</b>')}<div class="sub">{e(p.get('owner'))}</div></td>
 <td><b>{e(p.get('title'))}</b><div class="sub">{e(p.get('goal'))}</div></td>
 <td>{or_missing(cp.get('text'))}<div class="sub">{(e(cp.get('as_of')) + ' 時点') if cp.get('as_of') else ''} {L.thread(ht.get('thread_id'), ht.get('thread_name'), '担当のスレッド')}</div></td>
@@ -667,7 +675,8 @@ def main():
         snapdir.mkdir(parents=True, exist_ok=True)
         (snapdir / f"{today}.json").write_text(json.dumps(snapshot(projects), ensure_ascii=False, default=str))
     n_issues = sum(len(p["_issues"]) for p in projects)
-    print(f"{target} ({len(out) // 1024} KB, {len(projects)} projects, {n_issues} issues, diff base: {prevs[-1].stem if prevs else 'none'})")
+    n_turns = sum(len(all_turns(p)) for p in projects)
+    print(f"{target} ({len(out) // 1024} KB, {len(projects)} projects, {n_issues} issues, {n_turns} turns, diff base: {prevs[-1].stem if prevs else 'none'})")
 
 
 if __name__ == "__main__":
