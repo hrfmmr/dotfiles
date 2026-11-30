@@ -27,6 +27,10 @@ candidates to stop first (idle workers, pend commanders) before creating the new
    - when the roster has a resident PR review commander, its name, and that after
      opening a PR the commander asks it for the review directly through
      `mayor.sh relay` (commander-brief.md §6);
+   - when the roster has a resident dashboard keeper, its name and ROOT, and that the
+     commander writes its project's section under `ROOT/data/<project>/`
+     (status-dashboard `references/owner-guide.md`) without notifying the keeper, which
+     watches the files;
    - that outward actions still need the human's direct confirmation.
    Filing the issue and a desk note follow the commander's own rules; relay the human's
    instructions about them verbatim instead of adding Mayor defaults.
