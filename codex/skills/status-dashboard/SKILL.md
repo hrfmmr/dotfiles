@@ -19,7 +19,7 @@ ROOT/build/snapshots/<date>.json         last state of each day, for the diff vi
 ```
 
 Keep ROOT outside git, or git-ignored: sections hold internal state.
-Field reference: `references/schema.md`. Page rules the human asked for: `references/viewer-rules.md`. Owner procedure: `references/owner-guide.md`.
+Field reference: `references/schema.md`. Page rules the human asked for: `references/viewer-rules.md`. Owner procedure: `references/owner-guide.md`. Standing up the keeper and the rules for agent-to-agent messages: `references/messaging.md`.
 
 ## Keeper (the dashboard agent)
 
@@ -27,14 +27,14 @@ Field reference: `references/schema.md`. Page rules the human asked for: `refere
 2. Seed: when projects already have their own status JSON, convert it into the layout with a one-off script kept in ROOT (rename fields only, never reword). Set `updated_by` to `<owner> (copied by <keeper>)`.
 3. Assemble: `python3 -I <skill>/scripts/render.py ROOT`. It refuses when a data file matches a forbidden pattern or contains a localhost URL; ask the owner to fix the data, never loosen the check to pass. Use `--no-snapshot` for trial renders that must not become the diff baseline.
 4. Look before sending: screenshot the overview, one project and one issue view (headless Chrome `--screenshot`) and read them.
-5. Deliver: attach `build/dashboard.html` to the human's thread again on every rebuild (re-opening an old attachment may show a stale copy). Put screenshots in the message body.
-6. Rebuild when an owner reports an update, and once a day as a sweep.
-7. Chase staleness: sections past `stale_hours` show orange, past twice that red. Ask the owner (through the human's coordinator channel when one exists) to rewrite them. For a project whose owner is paused, a short-lived sub-agent may fill the section from the tracker, marked `confidence: inferred` and `updated_by: <keeper> via sub-agent`.
+5. Watch: run `python3 -I <skill>/scripts/watch.py ROOT` in the background and react to each line it prints. It rebuilds after owners' files settle, waits while a `.writing` lock exists, and reports whether the "your turn" items changed. A `refused` line means a data file failed the check: tell that owner which file.
+6. Deliver: attach `build/dashboard.html` to the human's thread again (re-opening an old attachment may show a stale copy) when the "your turn" items changed, and once a day in the sweep with a short summary of the diff view. Other rebuilds wait for the next attachment. Put screenshots in the message body.
+7. Chase staleness in the daily sweep: sections past `stale_hours` show orange, past twice that red. Ask the owner directly to rewrite them, or to write `checked_at` if nothing changed; route anything that gives an owner a new duty through the coordinator (`references/messaging.md`). For a project whose owner is paused, a short-lived sub-agent may fill the section from the tracker, marked `confidence: inferred` and `updated_by: <keeper> via sub-agent`.
 8. Keep the dashboard's own decisions and the human's verdicts in the human's thread for this work.
 
 ## Owner (an agent that runs one project)
 
-Follow `references/owner-guide.md`. In short: write only under `ROOT/data/<your project>/`, write to a temp file and `mv`, stamp `updated_at` and `updated_by`, keep thread ids (not URLs), draw every diagram arrow with a circled number, then tell the keeper what changed.
+Follow `references/owner-guide.md`. In short: write only under `ROOT/data/<your project>/`, write to a temp file and `mv`, stamp `updated_at` and `updated_by` (or only `checked_at` when nothing changed), keep thread ids (not URLs), draw every diagram arrow with a circled number. The keeper notices the change by itself.
 
 ## Changing the page
 

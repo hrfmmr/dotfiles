@@ -12,6 +12,6 @@ You own the content of your project's section because you hold its context. The 
 7. Draw diagrams with numbered arrows (①②③…) and point at the numbers from captions. In milestone steps, draw what the step adds as `new`; leave later parts out.
 8. Mark guesses `confidence: inferred` and say what is unverified in `unverified`.
 9. Leave out account IDs, ARNs, IP ranges, secrets and webhook URLs. The renderer refuses such data and names your file.
-10. Tell the keeper: which files changed and why, in one line.
+10. You need not tell the keeper: it watches `ROOT/data/` and rebuilds after your files settle. Message the keeper only when you want it to look at something (a schema question, a refused file).
 
 Schema: `schema.md`. Check your files with `python3 -I <skill>/scripts/render.py ROOT --no-snapshot --out /tmp/check.html`.
