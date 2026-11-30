@@ -62,6 +62,8 @@ require("lazy").setup({
 	},
 	{
 		"simeji/winresizer",
+		-- the test-only vader.vim submodule breaks lazy's checkout
+		submodules = false,
 		config = require("plugins.config.winresizer"),
 		-- event = "VeryLazy",
 	},
