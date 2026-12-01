@@ -62,8 +62,9 @@ candidates to stop first (idle workers, pend commanders) before creating the new
    `report.sh --kind other` (again once the ID is fixed, if it was not yet). Add the delegate to the
    roster as a commander of its own, with the project's lead in the seventh column. If the
    delegating agent is not a lead yet and the delegate's issue is its child, set its sixth
-   column to `lead` and tell it once by a `[mayor から]` notice that it is now the lead of
-   that project (commander-brief.md, 役と、話す相手). Once the ID is fixed, run `project` for the delegate
+   column to `lead`, rename it to `<topic>-lead` (SKILL.md, Roles), and tell it once by a
+   `[mayor から]` notice that it is now the lead of that project under its new name
+   (commander-brief.md, 役と、話す相手). Once the ID is fixed, run `project` for the delegate
    and relay the folder to both the delegate and its parent. If the delegate's brief does
    not point at `references/commander-brief.md`, send it the Protocol 2 brief. It asks
    the human in the Inbox directly, in its own project.

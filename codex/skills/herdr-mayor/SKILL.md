@@ -44,9 +44,14 @@ it has none).
 
 - Workers and reviewers stay inside the lead or commander that started them and never
   talk to the Mayor.
-- A role does not change the herdr name (`<topic>-cmd` stays): a rename would break file
-  inbox keys and thread addresses. Elsewhere in this skill and its references,
-  "commander" covers leads too wherever a rule applies to both.
+- Names follow the role: a lead is `<topic>-lead`, a commander `<topic>-cmd`. The Inbox
+  shows the Claude session name, so the herdr name, the pane label and the session name
+  (`--name`, or `/rename` inside the session) stay one string. When a commander becomes a
+  lead, rename all three (Protocol 1 step 4) and replace the old name in the roster (its
+  row and its children's seventh column), `inbox-projects.tsv`, the PR table's commander
+  column and the dashboard `owner` fields. Old file inbox keys keep working. Elsewhere in
+  this skill and its references, "commander" covers leads too wherever a rule applies to
+  both.
 - A commander raises what concerns a sibling issue to its lead, not to the sibling or the
   Mayor. The lead connects its children and decides what lies within the project; what
   only the human can decide, it asks in its own Inbox project.

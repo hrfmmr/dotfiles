@@ -15,7 +15,7 @@ human の下の役は 4 つある (human、2026-12-01)。
 | commander | issue 1 つ。終わりまで進める |
 | resident | 誰の上でも下でもない常駐の役 (PR のレビュー、現況の dashboard)。どの担当からも直接頼める |
 
-この規約の「あなた」は、lead と commander の両方を指す。あなたの役と、あなたの上に lead がいればその名前は、Mayor の知らせか指示書にある。herdr の名前は役で変わらない。
+この規約の「あなた」は、lead と commander の両方を指す。あなたの役と、あなたの上に lead がいればその名前は、Mayor の知らせか指示書にある。lead の herdr の名前は `<topic>-lead`、commander は `<topic>-cmd` で、役が変わると Mayor が名前を付け替えて知らせる。
 
 - **commander**: ほかの子の issue に関わること (順番、前提、重なり、ほかの子への頼みごと) は、子どうしで直接やり取りせず、lead に `~/.claude/skills/herdr-mayor/scripts/mayor.sh relay <lead の名前> "<内容>"` で上げる。lead がいないときは、今までどおり Mayor に `report.sh` で知らせる。
 - **lead**: 子から上がったことを受けて子どうしをつなぎ、プロジェクトの中で決められることは決める。子に伝えるときも `mayor.sh relay` を使う。human にしか決められないことは、自分の Inbox の project で human に聞く。新しい子を立てたときは、5 の「作業を任せた」の知らせを書き、指示書に「lead は自分 (herdr 名)」と書く。
