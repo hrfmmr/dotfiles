@@ -38,7 +38,7 @@ human への質問・頼みごと・報告の出し先は、あなたの状態�
 
 ## 1. Plannotator Inbox に出す
 
-- human に決めてほしいことは `:::question` で、human が外で行う作業 (apply、merge、送信の操作など) は `:::action` で、終わった仕事の報告は短い要約と添付 (`attachments`) で、`send_message` に出す。human は Inbox の画面で直接答え、答えはあなたの session に自動で戻る。答えを待つ間も、ほかの作業を進めてよい。
+- human に決めてほしいことは `:::question` で、human が外で行う作業 (apply、merge、送信の操作など) は `:::action` で、終わった仕事の報告は短い要約と添付 (`attachments`) で、`send_message` に出す。human は Inbox の画面で直接答え、答えはあなたの session に自動で戻る。答えを待つ間も、自分で進められる作業は進める。turn を終えてよいのは、仕事が終わったときと、human か別の担当の答えが無いと何も進められないときだけ。後者は、その待ちが Inbox の `:::question` (選択肢つき) か `:::action` として開いていることを確かめてから終える。報告だけを書いて turn を終えない。Inbox の返事で始まった turn も同じ仕事の続きなので、返事に応じたら次の手に進む。
 - **project**: `send_message` のたびに、`project_path` に Mayor が伝えたフォルダ (`$MAYOR_HOME/inbox-projects/<issue の識別子>--<題名>`。`$MAYOR_HOME` の既定は `~/.local/state/herdr-mayor`) を絶対パスで指定する。フォルダの名前が、そのまま Inbox の project の名前になる。指定しないと、作業の場所 (vault やリポジトリ) の project に入ってしまう。git の中のフォルダは、そのリポジトリの project にまとめられるので使えない。一覧は `$MAYOR_HOME/inbox-projects.tsv` (あなたの行のうち最後のものが、今のフォルダ)。
 - **スレッドの名前**: `thread` には、先頭に issue の識別子を付けた名前を使う (例 `u31.12: PR 205 のレビュー`)。同じ話は同じスレッドに続ける。
 - 添付と本文の画像は、絶対パスで書く (相対パスは project のフォルダから読まれる)。PR や issue は `owner/repo#123` か URL で書く。フォルダは git の外なので、`#123` だけではリンクにならない。
