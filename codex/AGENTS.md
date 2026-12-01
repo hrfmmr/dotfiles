@@ -120,6 +120,7 @@ Rules:
 - The natural language portions of the main response content must be written in Japanese. Code blocks, commands, identifiers, and other non-natural-language tokens are exempt.
 - The `===` separator must appear exactly once and must be placed after the main response content.
 - The English Review Appendix must always appear after the `===` separator.
+- The main response states where the work stands, the next action and who owns it, and what you are waiting on (or that nothing is waiting). If the next action is yours, do it now instead of reporting it.
 
 English Review Appendix requirements:
 
