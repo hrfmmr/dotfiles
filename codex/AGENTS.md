@@ -171,3 +171,9 @@ A decision you sent to the Inbox stays there. When the person writes in this cha
 Before reply_to into a thread you have not read in this context window, call read_thread with no id and match the subject.
 In a `:::question` block, keep the choices in their natural order and never move your recommendation first; put it on its own line after the choices as `Recommended: <label>`, and never write "(recommended)" in a choice label.
 <!-- plannotator-inbox:end -->
+
+## Ending a Turn
+
+- Do not end your turn while there is work you can do yourself. End it only when the task is finished, or when you cannot move on without the person or another agent.
+- When you end a turn to wait for the person, the wait must be open in the Inbox thread as a `:::question` (with choices) or an `:::action`. A status line alone is not a wait.
+- A reply that arrives from the Inbox continues the same task: act on it, then go on to the next step instead of ending with a report.
