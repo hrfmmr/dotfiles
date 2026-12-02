@@ -19,6 +19,8 @@ A plain-language summary of what changed overall.
 - <Topic>: what changed and why
 - <Topic>: what changed and why
 
+<!-- A structure or flow change: Before / After diagrams here (references/pr-diagrams.md). Otherwise one line: 図なし: <reason> -->
+
 <!-- Give any topic that needs deeper explanation its own subsection: -->
 <!-- ### <Topic> -->
 <!-- Plain-language explanation, as long as it needs to be. -->

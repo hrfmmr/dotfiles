@@ -89,7 +89,7 @@ Example prompt forms:
 ## PR description content policy
 - Write for the reader, not for the diff: every PR body must make Why, What, and How legible without forcing the reader into the diff itself. Favor plain, explicit phrasing over terse polish.
 - Write the body's prose with `$reader-first`: load that skill (when available) before drafting and apply it inside every heading, including repo-template headings. In practice: explain a term or premise in plain words where it first appears (what the system or resource is, what state it is in today); give the reason before the mechanics; separate confirmed facts, inferences, and what is not verified; and keep every fact, number, and condition from the sources instead of shortening by dropping them. `$reader-first` governs the prose only: the template's required items and its own instructions, and the other rules in this section, stay in force.
-- When the change alters a structure or a flow (infrastructure resources, data flow, state transitions, rollout order), show the before and after with a diagram placed next to its explanation (mermaid renders in a GitHub PR body). Quote node labels and keep parentheses out of them. Render the diagram locally and check labels, line breaks, and arrows before publishing; if it cannot be rendered, say so in the report.
+- When the change alters a structure or a flow (infrastructure resources, data or request paths, state transitions, module or dependency structure, rollout order), show it with mermaid diagrams placed next to their explanation, following `references/pr-diagrams.md` (read it before drafting such a body): a Before and an After diagram, plus a Position-in-the-plan diagram when the PR is one step of a larger plan; the fixed color legend (gray untouched, yellow added or changed by this PR, red removed by this PR, blue outside this PR) with the status also written in each colored node's label; a one-sentence legend above each diagram; numbered arrow labels (①②…) on a diagram the reader must follow in order (a flow or mechanism); and a local render check before publishing (if it cannot be rendered, say so in the report). When no diagram is required, write `図なし: <reason>` where it would go.
 - Default heading set (fallback only, see `assets/pr-template.md`): Overview / Background / Changes / Notes. When a repo template exists, keep its headings, subject to the template's own instructions (per "PR creation policy" above), but hold the same clarity bar inside them.
 - Shape each heading the same way: open with a plain-language summary in prose, then list the key points as bullets beneath it. Don't open a heading with a bare bullet list — give the reader prose to orient on first, however long that takes to be clear.
 - Under each topic in Changes, lead with the reason before the mechanics — a reader should know *why* a change exists before seeing *what* it touches. If a topic needs more than a bullet's worth of explanation, give it its own `### <Topic>` subsection instead of cramming it into the bullet.
@@ -103,7 +103,7 @@ Before sending the body via `gh pr create`/`gh pr edit`, confirm:
 - Each topic states *why*, not just *what*.
 - Any non-obvious prerequisite/background fact is stated.
 - A first-time reader can tell what changes, why, and what is confirmed versus unverified, without opening the diff (the `$reader-first` check).
-- For a change to a structure or a flow, the before/after diagram is present, renders, and agrees with the text.
+- For a change to a structure or a flow, the Before and After diagrams (and the Position-in-the-plan diagram for one step of a plan) are present, render, use only the fixed legend colors with the status in each colored label and a legend sentence above, number the arrows of a flow or mechanism diagram, and agree with the text. Otherwise a `図なし: <reason>` line is present.
 - `source issue link: <url>` is present where the template (or, without one, the last line of Overview) puts it, and the URL is one the team can open.
 - Every item the repo template marks as required is present and filled, and no section is left as a bare placeholder comment.
 - No `bd` issue ID or bd-specific text appears anywhere in the body or in skill-authored comments.
@@ -290,4 +290,5 @@ Investigate the linked runs, unblock CI, then resume automation.
 
 ## Assets
 - `assets/pr-template.md`
+- `references/pr-diagrams.md`
 - `references/review-response.md`
