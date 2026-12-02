@@ -173,6 +173,15 @@ Before reply_to into a thread you have not read in this context window, call rea
 In a `:::question` block, keep the choices in their natural order and never move your recommendation first; put it on its own line after the choices as `Recommended: <label>`, and never write "(recommended)" in a choice label.
 <!-- plannotator-inbox:end -->
 
+## Inbox Thread Links
+
+When an Inbox message mentions another Inbox thread (another agent's thread, or a question or action waiting there), link it every time, in the body and in each choice that mentions it.
+
+- Link the thread as `<Inbox URL>/#thread=<thread id>`. The port changes when the Inbox restarts, so take the URL from a fresh `send_message` or `read_thread` result, or from `plannotator inbox --background`; never reuse one from memory.
+- When the mention concerns a question or an action, also give its id (`<message id>/<key>`, the key starting with `q-` or `a-`).
+- Before sending, check each mention of another thread, question, or action in the body for its link.
+- The link belongs in the Inbox and the chat only. In `bd`, write `<project> / <thread name> / <message id>` instead (Task State).
+
 ## Ending a Turn
 
 - Do not end your turn while there is work you can do yourself. End it only when the task is finished, or when you cannot move on without the person or another agent.
