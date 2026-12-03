@@ -523,10 +523,10 @@ def diff_items(old, new):
     return out
 
 
-def diff_section(projects, prev, prev_name):
+def diff_section(projects, prev, prev_name, prev_day=""):
     if prev is None:
         return ('<section data-view="diff"><h2>前日からの差分</h2>'
-                '<p class="sub">比べる前日の記録がまだありません。明日から、前日の最後の組み立てと比べた差分が出ます。</p></section>')
+                '<p class="sub">比べる前日の記録がまだありません。明日から、前日と今日に変わった欄が出ます。</p></section>')
     blocks = []
     for p in projects:
         po = prev.get(p["id"])
@@ -553,7 +553,8 @@ def diff_section(projects, prev, prev_name):
             body += f'<h4>{nav(iview(p, it), e(it["id"]) + " " + e(it.get("title")))}</h4><ul>{ul(d)}</ul>'
         blocks.append(f'<div class="card diff"><h3>{nav("p:" + p["id"], e(p["id"]) + " " + e(p.get("title")))}</h3>{body}</div>')
     return (f'<section data-view="diff"><h2>前日からの差分</h2>'
-            f'<p class="sub">{e(prev_name)} の最後の組み立てと比べて、変わった欄だけを並べます。'
+            f'<p class="sub">{e(prev_name)} の最後の組み立てと比べて、'
+            f'{e(prev_day) + " と今日" if prev_day and prev_day != prev_name else "今日"}に変わった欄だけを並べます。'
             f'<span class="was">取り消し線</span> が前の中身です。</p>'
             f'{"".join(blocks) or "<p>変わった欄はありません。</p>"}</section>')
 
@@ -633,7 +634,11 @@ def main():
     snapdir = root / "build" / "snapshots"
     today = now.strftime("%Y-%m-%d")
     prevs = sorted(f for f in snapdir.glob("*.json") if f.stem < today) if snapdir.exists() else []
-    prev = load_json(prevs[-1]) if prevs else None
+    # Compare with the last state of the day before the previous recorded day, so the
+    # view shows the previous day's progress as well as today's (not only overnight).
+    base = prevs[-2] if len(prevs) >= 2 else (prevs[-1] if prevs else None)
+    prev = load_json(base) if base else None
+    prev_day = prevs[-1].stem if prevs else ""
 
     side = [nav("all", '<span class="tid">全体</span>'), nav("diff", '<span class="tid">前日からの差分</span>'), '<div class="sep"></div>']
     for p in projects:
@@ -646,7 +651,7 @@ def main():
                     + nav("p:" + p["id"], f'<span class="tid">{e(p["id"])}</span><span class="tnm">{e(p.get("short") or "")}</span>{badge}')
                     + f'<div class="iss">{iss}</div></div>')
 
-    sections = [overview_section(L, projects, now, stale_h, cfg), diff_section(projects, prev, prevs[-1].stem if prevs else "")]
+    sections = [overview_section(L, projects, now, stale_h, cfg), diff_section(projects, prev, base.stem if base else "", prev_day)]
     for p in projects:
         sections.append(project_section(L, p, now, stale_h))
         sections += [issue_section(L, D, p, it, now, stale_h) for it in p["_issues"]]
@@ -676,7 +681,7 @@ def main():
         (snapdir / f"{today}.json").write_text(json.dumps(snapshot(projects), ensure_ascii=False, default=str))
     n_issues = sum(len(p["_issues"]) for p in projects)
     n_turns = sum(len(all_turns(p)) for p in projects)
-    print(f"{target} ({len(out) // 1024} KB, {len(projects)} projects, {n_issues} issues, {n_turns} turns, diff base: {prevs[-1].stem if prevs else 'none'})")
+    print(f"{target} ({len(out) // 1024} KB, {len(projects)} projects, {n_issues} issues, {n_turns} turns, diff base: {base.stem if base else 'none'})")
 
 
 if __name__ == "__main__":
