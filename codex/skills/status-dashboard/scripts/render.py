@@ -523,40 +523,165 @@ def diff_items(old, new):
     return out
 
 
-def diff_section(projects, prev, prev_name, prev_day=""):
+def phase_track(old, new):
+    """Phase boxes in order; the boxes whose status moved show before → after.
+    Runs of unmoved done or not-started phases fold into one box, so the row stays short."""
+    op = {ph.get("name"): ph.get("status") for ph in (old or {}).get("phases", [])}
+    boxes, run = [], []
+
+    def flush():
+        if run:
+            st = run[0].get("status")
+            cls = ST.get(st, ("", "todo"))[1]
+            names = " / ".join(ph.get("name") or "" for ph in run)
+            boxes.append(f'<div class="pb {cls} fold" title="{e(names)}"><b>{e(ST.get(st, (st,))[0])} {len(run)} 段階</b>'
+                         f'<span class="mv q">{e(run[0].get("name"))}{" ほか" if len(run) > 1 else ""}</span></div>')
+            run.clear()
+    for ph in new.get("phases", []):
+        st, was = ph.get("status"), op.get(ph.get("name"), "-")
+        moved = old is not None and was != st
+        if not moved and st in ("done", "not_started"):
+            if run and run[0].get("status") != st:
+                flush()
+            run.append(ph)
+            continue
+        flush()
+        cls = ST.get(st, ("", "todo"))[1]
+        tag = (f'<span class="mv">{e(ST.get(was, (was,))[0]) if was != "-" else "新"} → {e(ST.get(st, (st,))[0])}</span>'
+               if moved else f'<span class="mv q">{e(ST.get(st, (st,))[0])}</span>')
+        boxes.append(f'<div class="pb {cls}{" moved" if moved else ""}" title="{e(ph.get("what") or "")}">'
+                     f'<b>{e(ph.get("name"))}</b>{tag}</div>')
+    flush()
+    return f'<div class="track">{"<i>→</i>".join(boxes)}</div>' if boxes else ""
+
+
+def diff_block(L, old, new, view, title, tid):
+    """A compact picture of one section's change, with the text behind folds."""
+    d = diff_items(old, new) if old is not None else []
+    added = [h for h in new.get("human_turn", []) if old is None or h.get("what") not in {x.get("what") for x in old.get("human_turn", [])}]
+    gone = [w for lab, w, _ in d if lab.startswith("あなたの番が済んだ")]
+    moved = [x for x in d if x[0].startswith("段階「")]
+    pos = next((x for x in d if x[0] == "いまの位置"), None)
+    rest = [x for x in d if not x[0].startswith(("あなたの番", "段階「")) and x[0] != "いまの位置"]
+    if old is not None and not d:
+        return ""
+    chips = []
+    if old is None:
+        chips.append('<span class="chip new">新しく加わった</span>')
+    if moved:
+        chips.append(f'<span class="chip done">段階が動いた {len(moved)}</span>')
+    if added:
+        chips.append(f'<span class="chip wait">あなたの番 +{len(added)}</span>')
+    if gone:
+        chips.append(f'<span class="chip todo">済んだ・消えた {len(gone)}</span>')
+    if pos:
+        chips.append('<span class="chip prog">いまの位置が変わった</span>')
+    body = phase_track(old, new)
+    if added:
+        body += '<div class="dl"><b>あなたの番 (増えた)</b><ul>' + "".join(
+            f'<li>{e(h.get("what"))} {L.thread(h.get("thread_id") or tid, label="答える場所")}</li>' for h in added) + '</ul></div>'
+    if pos:
+        body += (f'<details class="dl"><summary>いまの位置 (今の中身)</summary><p>{e(pos[2])}</p>'
+                 f'<details><summary>前の中身</summary><p class="was">{e(pos[1])}</p></details></details>')
+    if gone:
+        body += '<details class="dl"><summary>済んだ・消えたあなたの番</summary><ul>' + "".join(f'<li class="was">{e(w)}</li>' for w in gone) + '</ul></details>'
+    if rest:
+        body += '<details class="dl"><summary>そのほかの変化 (次の一手・論点)</summary><ul>' + "".join(
+            f'<li><b>{e(lab)}</b>: ' + (f'<span class="was">{e(b)}</span> → ' if b else "") + (e(a) if a else '<span class="sub">なし</span>') + '</li>'
+            for lab, b, a in rest) + '</ul></details>'
+    return (f'<div class="dblk"><div class="dh">{nav(view, title)} {"".join(chips)} '
+            f'{L.thread(tid, label="担当のスレッド") if tid else ""}</div>{body}</div>')
+
+
+def progress_bar(old, it):
+    """A segmented bar of an issue's phases: one cell per phase, coloured by status; moved cells are marked."""
+    op = {ph.get("name"): ph.get("status") for ph in (old or {}).get("phases", [])}
+    cells = []
+    for ph in it.get("phases", []):
+        st = ph.get("status")
+        moved = old is not None and op.get(ph.get("name")) != st
+        cells.append(f'<i class="{ST.get(st, ("", "todo"))[1]}{" mv" if moved else ""}" title="{e(ph.get("name"))}: {e(ST.get(st, (st,))[0])}"></i>')
+    if not cells:
+        return ""
+    done = sum(1 for ph in it.get("phases", []) if ph.get("status") == "done")
+    return f'<span class="pbar">{"".join(cells)}</span><span class="sub">済 {done} / {len(cells)} 段階</span>'
+
+
+def digest_section(L, projects, prev, digest):
+    """The keeper's explanation of what moved and what it means, written per day in ROOT/digest/<date>.json."""
+    if not digest:
+        return ""
+    byid = {p["id"]: p for p in projects}
+    out = [f'<div class="dg-over">' + "".join(f"<p>{e(s)}</p>" for s in digest.get("overview", [])) + '</div>']
+    for dp in digest.get("projects", []):
+        p = byid.get(dp.get("id"))
+        if not p:
+            continue
+        po = (prev or {}).get(p["id"]) or {}
+        ptid = (p.get("home_thread") or {}).get("thread_id")
+        rows = []
+        for di in dp.get("issues", []):
+            it = next((x for x in p["_issues"] if x["id"] == di.get("id")), None)
+            if it is None:
+                rows.append(f'<li><p>{e(di.get("text"))}</p></li>')
+                continue
+            oi = po.get("issues", {}).get(it["id"]) if po else None
+            tid = first_thread(it)[0] or ptid
+            rows.append(f'<li><div class="dg-ih">{nav(iview(p, it), "<b>" + e(it["id"]) + "</b> " + e(it.get("short") or it.get("title") or ""))} '
+                        f'{progress_bar(oi, it)} {L.thread(tid, label="担当のスレッド") if tid else ""}</div><p>{e(di.get("text"))}</p></li>')
+        nxt = f'<p class="dg-next"><b>次</b>: {e(dp["next"])}</p>' if dp.get("next") else ""
+        story = f'<p>{e(dp["story"])}</p>' if dp.get("story") else ""
+        out.append(f'<div class="card dg"><h3>{nav("p:" + p["id"], e(p["id"]))} <span class="dg-hl">{e(dp.get("headline"))}</span> '
+                   f'{L.thread(ptid, label="プロジェクトのスレッド") if ptid else ""}</h3>{story}'
+                   f'{"<ul class=dg-is>" + "".join(rows) + "</ul>" if rows else ""}{nxt}</div>')
+    return ('<p class="sub">解説: ' + e(digest.get("written_by") or "") + ' が ' + e(digest.get("written_at") or "")
+            + ' に、各担当の欄から書きました。中身の正本は各担当の欄です。帯の 1 マスが 1 段階で、太い枠のマスがこの間に動いた段階です。</p>'
+            + "".join(out))
+
+
+def diff_section(L, projects, prev, prev_name, prev_day="", digest=None):
     if prev is None:
         return ('<section data-view="diff"><h2>前日からの差分</h2>'
                 '<p class="sub">比べる前日の記録がまだありません。明日から、前日と今日に変わった欄が出ます。</p></section>')
-    blocks = []
+    blocks, rows = [], []
     for p in projects:
         po = prev.get(p["id"])
-        items = []
-        if po is None:
-            items.append(("プロジェクトを足した", None, p.get("title")))
-        else:
-            items += diff_items(po["project"], {k: v for k, v in p.items() if not k.startswith("_")})
-        per_issue = []
+        base = {k: v for k, v in p.items() if not k.startswith("_")}
+        ptid = (p.get("home_thread") or {}).get("thread_id")
+        parts = [diff_block(L, po["project"] if po else None, base, "p:" + p["id"], "プロジェクトの欄", ptid)]
+        n_mv = n_add = n_gone = 0
+        changed = []
         for it in p["_issues"]:
-            oi = (po or {}).get("issues", {}).get(it["id"])
-            d = [("issue を足した", None, it.get("title"))] if oi is None else diff_items(oi, it)
-            if d:
-                per_issue.append((it, d))
-        if not items and not per_issue:
+            oi = (po or {}).get("issues", {}).get(it["id"]) if po else None
+            if po is not None and oi is None:
+                oi = {}
+            b = diff_block(L, oi if po else None, it, iview(p, it), e(it["id"]) + " " + e(it.get("short") or it.get("title") or ""), first_thread(it)[0] or ptid)
+            if b:
+                parts.append(b)
+                changed.append(nav(iview(p, it), e(it["id"])))
+                d = diff_items(oi or {}, it)
+                n_mv += sum(1 for x in d if x[0].startswith("段階「"))
+                n_add += sum(1 for x in d if x[0] == "あなたの番が増えた")
+                n_gone += sum(1 for x in d if x[0].startswith("あなたの番が済んだ"))
+        parts = [x for x in parts if x]
+        if not parts:
             continue
-
-        def ul(d):
-            return "".join(
-                f'<li><b>{e(lab)}</b>: ' + (f'<span class="was">{e(b)}</span> → ' if b else "") + (e(a) if a else '<span class="sub">なし</span>') + '</li>'
-                for lab, b, a in d)
-        body = f'<ul>{ul(items)}</ul>' if items else ""
-        for it, d in per_issue:
-            body += f'<h4>{nav(iview(p, it), e(it["id"]) + " " + e(it.get("title")))}</h4><ul>{ul(d)}</ul>'
-        blocks.append(f'<div class="card diff"><h3>{nav("p:" + p["id"], e(p["id"]) + " " + e(p.get("title")))}</h3>{body}</div>')
-    return (f'<section data-view="diff"><h2>前日からの差分</h2>'
-            f'<p class="sub">{e(prev_name)} の最後の組み立てと比べて、'
+        rows.append(f'<tr><td><a href="#diff" data-jump="diff-{e(p["id"])}"><b>{e(p["id"])}</b></a> <span class="sub">{e(p.get("short") or "")}</span></td>'
+                    f'<td>{" ".join(changed) or "<span class=sub>プロジェクトの欄だけ</span>"}</td>'
+                    f'<td class="num">{f"<span class=\"chip done\">{n_mv}</span>" if n_mv else "-"}</td>'
+                    f'<td class="num">{f"<span class=\"chip wait\">+{n_add}</span>" if n_add else "-"}</td>'
+                    f'<td class="num">{f"<span class=\"chip todo\">{n_gone}</span>" if n_gone else "-"}</td></tr>')
+        blocks.append(f'<div class="card diff" id="diff-{e(p["id"])}"><h3>{nav("p:" + p["id"], e(p["id"]) + " " + e(p.get("title")))}</h3>{"".join(parts)}</div>')
+    head = (f'<p class="sub">{e(prev_name)} の最後の組み立てと比べて、'
             f'{e(prev_day) + " と今日" if prev_day and prev_day != prev_name else "今日"}に変わった欄だけを並べます。'
-            f'<span class="was">取り消し線</span> が前の中身です。</p>'
-            f'{"".join(blocks) or "<p>変わった欄はありません。</p>"}</section>')
+            '段階の箱は左から順に並び、色は今の状態です (緑: 済、青: 進行中、橙: 待ち、灰: 未着手)。太い枠の箱が、この間に動いた段階です。動いていない済・未着手の段階は 1 つの箱にまとめています (箱に指を置くと名前が出ます)。</p>')
+    table = ('<table class="dsum"><tr><th>プロジェクト</th><th>変わった issue (押すと開く)</th><th>段階が動いた</th><th>あなたの番が増えた</th><th>済んだ・消えた</th></tr>'
+             + "".join(rows) + '</table>') if rows else ""
+    mech = f'{head}{table}{"".join(blocks) or "<p>変わった欄はありません。</p>"}'
+    dg = digest_section(L, projects, prev, digest)
+    if dg:
+        mech = f'<details class="dg-mech"><summary>欄ごとの変化 (自動で比べた一覧。あなたの番の出入りもここ)</summary>{mech}</details>'
+    return f'<section data-view="diff"><h2>前日からの差分</h2>{dg}{mech}</section>'
 
 
 # ---------- page ----------
@@ -576,6 +701,8 @@ JS = r"""
   }
   document.addEventListener('click',function(ev){
     if(ev.target.closest('.menu-toggle')){document.body.classList.toggle('side-open');return;}
+    var j=ev.target.closest('a[data-jump]');
+    if(j){ev.preventDefault();var el=document.getElementById(j.dataset.jump);if(el)el.scrollIntoView({behavior:'smooth'});return;}
     var b=ev.target.closest('.dtab,.mstab');
     if(b){
       var k=b.classList.contains('dtab')?'d':'m', box=b.parentNode.parentNode, id=b.dataset[k];
@@ -608,6 +735,36 @@ ul.turns li{margin:3px 0}
 details.threads ul{margin:4px 0;padding-left:18px}
 a.thread,span.thread{white-space:nowrap}
 details.tgrp ul{margin:4px 0;padding-left:20px}
+.dsum td,.dsum th{font-size:13px}
+.dg-over{background:var(--card);border-left:4px solid var(--prog);border-radius:6px;padding:6px 14px;margin:8px 0 12px}
+.dg-over p{margin:6px 0}
+.card.dg{margin:10px 0}
+.card.dg h3{margin:4px 0 6px}
+.dg-hl{font-weight:600;color:var(--fg)}
+ul.dg-is{list-style:none;padding-left:0;margin:6px 0}
+ul.dg-is li{border-top:1px solid var(--line);padding:6px 0}
+ul.dg-is p{margin:4px 0}
+.dg-ih{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pbar{display:inline-flex;gap:2px;vertical-align:middle}
+.pbar i{display:inline-block;width:16px;height:12px;border-radius:3px;background:var(--line)}
+.pbar i.done{background:var(--done)}.pbar i.prog{background:var(--prog)}.pbar i.wait{background:var(--wait)}.pbar i.todo{background:var(--todo-bg);border:1px solid var(--line)}
+.pbar i.mv{outline:2.5px solid var(--fg);outline-offset:1px}
+.dg-next{margin:6px 0 2px}
+details.dg-mech{margin-top:16px}
+.dblk{border-top:1px solid var(--line);padding:8px 0 6px}
+.dblk:first-of-type{border-top:none}
+.dh{font-weight:600;margin-bottom:6px}
+.dh .chip{font-weight:600}
+.track{display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;margin:4px 0 6px}
+.track>i{align-self:center;color:var(--muted);font-style:normal}
+.pb{border-radius:8px;padding:4px 8px;font-size:12px;max-width:180px;border:1px solid transparent;opacity:.75}
+.pb b{display:block;font-weight:600}
+.pb .mv{display:block;font-size:11px}
+.pb .mv.q{opacity:.8}
+.pb.fold{border-style:dashed;border-color:currentColor}
+.pb.moved{opacity:1;border:2.5px solid currentColor;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.dl{margin:4px 0 4px;font-size:13.5px}
+.dl ul{margin:2px 0;padding-left:20px}
 """
 
 
@@ -639,6 +796,10 @@ def main():
     base = prevs[-2] if len(prevs) >= 2 else (prevs[-1] if prevs else None)
     prev = load_json(base) if base else None
     prev_day = prevs[-1].stem if prevs else ""
+    digs = sorted((root / "digest").glob("*.json")) if (root / "digest").exists() else []
+    digest = load_json(digs[-1]) if digs else None
+    if digest and digest.get("base") != (base.stem if base else None):
+        digest = None  # written against another baseline; show only the automatic list
 
     side = [nav("all", '<span class="tid">全体</span>'), nav("diff", '<span class="tid">前日からの差分</span>'), '<div class="sep"></div>']
     for p in projects:
@@ -651,7 +812,7 @@ def main():
                     + nav("p:" + p["id"], f'<span class="tid">{e(p["id"])}</span><span class="tnm">{e(p.get("short") or "")}</span>{badge}')
                     + f'<div class="iss">{iss}</div></div>')
 
-    sections = [overview_section(L, projects, now, stale_h, cfg), diff_section(projects, prev, base.stem if base else "", prev_day)]
+    sections = [overview_section(L, projects, now, stale_h, cfg), diff_section(L, projects, prev, base.stem if base else "", prev_day, digest)]
     for p in projects:
         sections.append(project_section(L, p, now, stale_h))
         sections += [issue_section(L, D, p, it, now, stale_h) for it in p["_issues"]]
