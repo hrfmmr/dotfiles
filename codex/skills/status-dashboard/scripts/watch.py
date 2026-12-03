@@ -8,6 +8,7 @@ change and stay unchanged for --settle seconds, and no project holds a `.writing
 lock, it runs render.py and prints one line per rebuild:
 
   rebuilt 2026-11-30 16:40 alpha,beta turns 6 (+1 -0)   <- "your turn" changed: attach
+    + alpha/alpha.2: <the added item>                    <- one line per added or removed item
   rebuilt 2026-11-30 16:52 gamma turns 6              <- no attach needed
   refused 2026-11-30 17:01 <render's message>         <- ask the owner to fix the data
 
@@ -81,6 +82,10 @@ def main():
                     plus, minus = len(set(new) - set(old)), len(set(old) - set(new))
                     delta = f" (+{plus} -{minus})" if plus or minus else ""
                     print(f"rebuilt {stamp} {','.join(projs) or '-'} turns {len(new)}{delta}", flush=True)
+                    for t in sorted(set(new) - set(old)):
+                        print(f"  + {t}", flush=True)
+                    for t in sorted(set(old) - set(new)):
+                        print(f"  - {t}", flush=True)
                     state["turns"] = new
                     state_f.parent.mkdir(parents=True, exist_ok=True)
                     state_f.write_text(json.dumps(state, ensure_ascii=False, indent=1))
