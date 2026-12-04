@@ -61,6 +61,13 @@ review gate from the table's `local_state`:
 - anything else (`none`, empty: the commander reported nothing) → `agent review 待ち`. The
   human decides per PR whether to run an agent review; nothing is asked.
 
+Each listed PR links its Inbox thread (`<Inbox address>#thread=<id>`, the address from
+`plannotator inbox --background`): the thread its pull is attached to, else the oldest thread
+in the owner's projects whose messages mention `repo#n` or `repo/pull/n` (`search`).
+
+The list has two parts, this `gh` account's own PRs (`## 自分の PR`) first and everyone else's
+(`## ほかの人の PR`) second, each in the display order below.
+
 Display order: CI 失敗, 変更の依頼あり, draft, agent review 待ち, agent がローカルでレビュー中,
 agent review 収束済み・human レビューの打診待ち, human のレビュー待ち, 承認済み・merge 待ち,
 merge 済み・apply 待ち. A draft with `local_state` `agent-review` / `agent-review-done`

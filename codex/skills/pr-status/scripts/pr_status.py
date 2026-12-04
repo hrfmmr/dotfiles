@@ -252,6 +252,42 @@ def inbox_pulls(conf, warnings):
     return found
 
 
+def inbox_base(warnings):
+    """Base address of the Inbox window (thread links are <base>#thread=<id>); "" when unknown."""
+    try:
+        out = run_cmd(["plannotator", "inbox", "--background"])
+    except Exception as e:  # noqa: BLE001
+        warnings.append(f"inbox --background: {e}")
+        return ""
+    m = re.search(r"https?://\S+", out)
+    return m.group(0).rstrip("/") + "/" if m else ""
+
+
+def find_threads(items, conf, warnings):
+    """Fill item["thread"] for PRs not attached to a thread, by searching the owner's projects."""
+    folders = {n: f for n, _, f in commanders(conf)}
+    for i in items:
+        if i.get("thread") or not i["commander"]:
+            continue
+        owner, num = i["pr"].split("#", 1)
+        queries = [f"{owner.split('/', 1)[1]}#{num}", f"{owner.split('/', 1)[1]}/pull/{num}"]
+        for folder in folders.get(i["commander"], []):
+            path = HOME / "inbox-projects" / folder
+            if not path.is_dir() or i.get("thread"):
+                continue
+            for q in queries:
+                arg = json.dumps({"project_path": str(path), "query": q, "limit": 50}, ensure_ascii=False)
+                try:
+                    res = json.loads(run_cmd(["plannotator", "inbox", "call", "search", arg]))
+                except Exception as e:  # noqa: BLE001
+                    warnings.append(f"search {i['pr']}: {e}")
+                    break
+                hits = sorted(res.get("results", []), key=lambda r: r.get("at") or "")
+                if hits:  # the thread where the PR first appeared
+                    i["thread"] = hits[0]["thread_id"]
+                    break
+
+
 # ---------- GitHub ----------
 
 def gh_pr(ref):
@@ -377,7 +413,7 @@ def classify(ref, pr, row, conf, now, hol):
     stale_ask = bool(row.get("ask_ref")) and ask is None and not (
         MARK_STALL in marks or state == "agent-review-done")
     return {
-        "pr": ref, "url": pr["url"], "title": pr["title"], "state": state,
+        "pr": ref, "url": pr["url"], "title": pr["title"], "state": state, "author": author or "",
         "label": LABEL.get(state, state), "marks": marks,
         "commander": row.get("commander", ""), "issue": row.get("issue", ""),
         "local_state": local, "reviewers": reviewers, "slack_url": row.get("slack_url", ""),
@@ -552,10 +588,7 @@ def remind_question(items, conf):
     return body, text, [i["pr"] for i in ordered]
 
 
-def render(items, diff, conf, now, warnings):
-    z = tz(conf)
-    lines = [f"**PR の状況 ({now.astimezone(z).strftime('%Y-%m-%d %H:%M')})**。最新の 1 通が今の全体像です。", ""]
-    live = [i for i in items if i["state"] not in DONE_STATES]
+def _render_groups(lines, live, conf):
     for key, label in STATES:
         group = [i for i in live if i["state"] == key]
         if not group:
@@ -569,8 +602,28 @@ def render(items, diff, conf, now, warnings):
                 extra += f"、{i['idle_business_days']} 営業日"
                 if i["reminders"]:
                     extra += f"、催促 {i['reminders']} 回"
+            if i.get("thread") and conf.get("_inbox_base"):
+                extra += f"。[Inbox のスレッド]({conf['_inbox_base']}#thread={i['thread']})"
+            elif i["commander"]:
+                extra += "。Inbox のスレッドは見つからず"
             lines.append(f"- {marks}[{i['pr']}]({i['url']}) {i['title']} — {who}。{extra}")
         lines.append("")
+
+
+def render(items, diff, conf, now, warnings):
+    z = tz(conf)
+    lines = [f"**PR の状況 ({now.astimezone(z).strftime('%Y-%m-%d %H:%M')})**。最新の 1 通が今の全体像です。", ""]
+    live = [i for i in items if i["state"] not in DONE_STATES]
+    viewer = conf.get("_viewer", "")
+    if viewer:  # split by author: this account's PRs first, then the ones it reviews
+        parts = [(f"## 自分の PR (作者 {viewer})", [i for i in live if i.get("author") == viewer]),
+                 ("## ほかの人の PR", [i for i in live if i.get("author") != viewer])]
+    else:
+        parts = [("", live)]
+    for head, part in parts:
+        if head:
+            lines += [f"{head}: {len(part)} 本", ""]
+        _render_groups(lines, part, conf)
     done = [i for i in items if i["state"] in DONE_STATES]
     if not live:
         lines += ["動いている PR はありません。", ""]
@@ -635,11 +688,17 @@ def cmd_run(a):
         if isinstance(pr, Exception):
             warnings.append(f"gh {ref}: {pr}")
             continue
-        items.append(classify(ref, pr, merged_rows[ref], conf, now, hol))
+        item = classify(ref, pr, merged_rows[ref], conf, now, hol)
+        item["thread"] = refs[ref].get("thread", "")
+        items.append(item)
     items.sort(key=lambda i: (i["commander"], i["pr"]))
+    if not a.no_inbox:
+        find_threads([i for i in items if i["state"] not in DONE_STATES], conf, warnings)
+        conf["_inbox_base"] = inbox_base(warnings)
     snap = json.loads(SNAP.read_text()) if SNAP.exists() else {}
     diff = compare(items, snap)
     viewer = viewer_login(warnings)
+    conf["_viewer"] = viewer
     prev_seen = snap.get("seen")
     notices, seen = [], {}
     for i in items:
