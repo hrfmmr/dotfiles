@@ -29,7 +29,9 @@ seen); do not edit by hand while a run is going.
 ## report.sh `kind=pr` lines
 
 `report.sh --issue <id> --kind pr --pr <owner/repo#n|url> [--state <s>] [--slack <url>] [--what <text>]`
-appends `... | kind=pr | ... | pr=<ref> | state=<s> | slack=<url>`. `ingest` maps `state`:
+appends `... | kind=pr | ... | pr=<ref> | state=<s> | slack=<url>`. The first reporter of a PR becomes its
+`commander` (it gets the change notices); a later report from another commander (a reviewer) only
+moves the state; change the owner with `table upsert --commander`. `ingest` maps `state`:
 
 | `state=` | table `local_state` |
 |---|---|

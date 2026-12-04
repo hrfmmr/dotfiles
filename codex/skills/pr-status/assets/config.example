@@ -29,6 +29,8 @@
 
 # Extra logins that are bots but not typed as Bot (comma-separated).
 #ignore_logins=
+# Bots whose reviews and comments still reach the owning commander as change notices.
+#notify_bots=chatgpt-codex-connector
 
 # roster: commanders in roster.tsv only. all: every agent in inbox-projects.tsv.
 #scope=roster

@@ -100,12 +100,30 @@ PRs span repos. The mention at the top is `review_mention` from config (omitted 
    short note to the same thread, with `supersedes: ["<ask_ref>"]` only when `shared` is
    false (a combined reminder still covering other PRs is not withdrawn; the note says to
    drop that PR from it), then `table upsert <pr> --clear-asked`.
-5. Return to the Mayor only: changed yes/no, counts per state, the PRs marked 停滞 /
-   要相談, the PRs at agent review 収束済み, questions sent, warnings. Keep titles and diffs out of the
+5. `result.json` `notices` lists, per PR, what changed since the last run that its owning
+   commander should see (new reviews and comments, CI turned failing, merged or closed, a
+   push by someone other than this account); see "Change notices". Leave them to the Mayor.
+6. Return to the Mayor only: changed yes/no, counts per state, the PRs marked 停滞 /
+   要相談, the PRs at agent review 収束済み, questions sent, notices, warnings. Keep titles and diffs out of the
    return.
 
 Run `date` before writing any time by hand. If `--session` is refused, return the paths of
 the payload files and let the Mayor send them with its own Inbox tool.
+
+## Change notices (the Mayor)
+
+A safety net under the commander's own watch of its PR, not a fast path: it runs at the pass's
+cadence. The snapshot keeps, per PR, the ids of its reviews and comments, the CI rollup, the
+PR state and the head commit; the first run (or a PR seen for the first time) only records them.
+Counted: reviews with a body (approve, changes requested, comment), conversation and line
+comments, CI turning `FAILURE`/`ERROR`, merged or closed, and a new head commit whose author
+is not the `gh` user. Left out: bodies that start with the agent prefix `[model:effort]`
+(after any HTML comments), and bots except `notify_bots` (default `chatgpt-codex-connector`).
+The same lines also go under 前回からの変化 in the list.
+
+For each entry of `notices`: the commander gets `text` through `mayor.sh relay
+<commander> "<text>"` (one message per PR per run; busy or blocked: retry after it settles;
+a resting commander is woken first).
 
 ## Answers to the questions (the Mayor does this, not the sub-agent)
 
@@ -143,7 +161,10 @@ For each `kind=pr` line from `mayor.sh new`, run `python3 $P ingest "<line>"`; i
 `--state` to the table (`opened`→none, `agent-review`, `agent-review-done`,
 `apply-pending`, `applied`, `closed`) and records `--slack`. Commanders report
 `agent-review` when the agent review starts and `agent-review-done` when it converges;
-the first human review request is drafted only after `agent-review-done`. Direct edits:
+the first human review request is drafted only after `agent-review-done`. When `ingest` prints
+`notify-owner <owner> from=<sender> state=<s>` on stderr (a reviewer reported on another
+commander's PR), relay that to the owner with the reviewer's Inbox thread: change notices skip
+agent-prefixed comments, so the owner would not hear of the review otherwise. Direct edits:
 `python3 $P table upsert <pr> [--commander N --issue I --local S --slack URL]`,
 `python3 $P table show`.
 

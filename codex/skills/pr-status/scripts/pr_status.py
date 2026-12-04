@@ -68,9 +68,10 @@ DRAFT_GATE_MARKS = {"agent-review": "agent review 中", "agent-review-done": "ag
 QUERY = """query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){
  number title url state isDraft reviewDecision mergedAt closedAt createdAt author{login}
  reviewRequests(first:20){nodes{requestedReviewer{__typename ... on User{login} ... on Team{slug} ... on Bot{login} ... on Mannequin{login}}}}
- reviews(last:50){nodes{state submittedAt author{__typename login}}}
- comments(last:50){nodes{createdAt author{__typename login}}}
- commits(last:1){nodes{commit{committedDate statusCheckRollup{state}}}}
+ reviews(last:50){nodes{id url body state submittedAt author{__typename login}}}
+ comments(last:50){nodes{id url body createdAt author{__typename login}}}
+ reviewThreads(last:50){nodes{comments(last:20){nodes{id url body createdAt author{__typename login}}}}}
+ commits(last:1){nodes{commit{oid committedDate author{user{login}} statusCheckRollup{state}}}}
  timelineItems(last:30,itemTypes:[READY_FOR_REVIEW_EVENT,HEAD_REF_FORCE_PUSHED_EVENT,REVIEW_REQUESTED_EVENT]){nodes{__typename
   ... on ReadyForReviewEvent{createdAt} ... on HeadRefForcePushedEvent{createdAt} ... on ReviewRequestedEvent{createdAt}}}
 }}}"""
@@ -386,6 +387,88 @@ def classify(ref, pr, row, conf, now, hol):
     }
 
 
+# ---------- change notices for the owning commander ----------
+
+AGENT_PREFIX = re.compile(r"^\s*[*`]*\[[^\]\n]+:[^\]\s]+\]")
+REVIEW_WORD = {"APPROVED": "approve", "CHANGES_REQUESTED": "変更の依頼", "COMMENTED": "コメントだけのレビュー",
+               "DISMISSED": "取り下げられたレビュー"}
+
+
+def viewer_login(warnings):
+    try:
+        return run_cmd(["gh", "api", "user", "--jq", ".login"]).strip()
+    except Exception as e:  # noqa: BLE001
+        warnings.append(f"gh api user: {e}")
+        return ""
+
+
+def _counts(author, body, conf):
+    """True when a review or comment should reach the commander."""
+    keep = {x.strip() for x in conf.get("notify_bots", "chatgpt-codex-connector").split(",") if x.strip()}
+    login = (author or {}).get("login", "")
+    if is_bot(author, conf) and login.replace("[bot]", "") not in keep:
+        return False
+    return not AGENT_PREFIX.match(_strip_html_comments(body))
+
+
+def _strip_html_comments(body):
+    return re.sub(r"<!--.*?-->", "", body or "", flags=re.S).lstrip()
+
+
+def _excerpt(body):
+    lines = [l.strip() for l in _strip_html_comments(body).splitlines() if l.strip()]
+    line = next((l for l in lines if re.sub(r"<[^>]+>", "", l).strip()), lines[0] if lines else "")
+    line = re.sub(r"<[^>]+>", "", line).strip() or line
+    return line[:80] + ("…" if len(line) > 80 else "")
+
+
+def seen_state(pr):
+    """What the next run compares against: event ids, CI rollup, PR state, head commit."""
+    commit = (pr["commits"]["nodes"] or [{}])[0].get("commit") or {}
+    ids = [r["id"] for r in pr["reviews"]["nodes"]] + [c["id"] for c in pr["comments"]["nodes"]]
+    ids += [c["id"] for t in pr["reviewThreads"]["nodes"] for c in t["comments"]["nodes"]]
+    return {"ids": sorted(ids), "ci": ((commit.get("statusCheckRollup") or {}).get("state") or "").upper(),
+            "state": pr["state"], "head": commit.get("oid", "")}
+
+
+def pr_events(pr, prev, conf, viewer):
+    """Lines describing what changed on the PR since prev (empty when prev is None: first sight)."""
+    if prev is None:
+        return []
+    old = set(prev.get("ids", []))
+    lines = []
+    for r in pr["reviews"]["nodes"]:
+        if r.get("state") == "COMMENTED" and not _strip_html_comments(r.get("body")):
+            continue  # only a holder of line comments, which are listed one by one below
+        if r["id"] not in old and _counts(r.get("author"), r.get("body"), conf):
+            word = REVIEW_WORD.get(r.get("state"), r.get("state", "").lower())
+            ex = _excerpt(r.get("body"))
+            lines.append(f"新しいレビュー ({word}): {r['author']['login']} {r['url']}" + (f" 「{ex}」" if ex else ""))
+    comments = list(pr["comments"]["nodes"]) + [c for t in pr["reviewThreads"]["nodes"] for c in t["comments"]["nodes"]]
+    review_ids = {r["id"] for r in pr["reviews"]["nodes"]}
+    for c in comments:
+        if c["id"] not in old and c["id"] not in review_ids and _counts(c.get("author"), c.get("body"), conf):
+            lines.append(f"新しいコメント: {c['author']['login']} {c['url']} 「{_excerpt(c.get('body'))}」")
+    cur = seen_state(pr)
+    if cur["ci"] in ("FAILURE", "ERROR") and prev.get("ci") not in ("FAILURE", "ERROR"):
+        lines.append("CI が失敗に変わった")
+    if cur["state"] != prev.get("state") and cur["state"] in ("MERGED", "CLOSED"):
+        lines.append("merge された" if cur["state"] == "MERGED" else "close された")
+    commit = (pr["commits"]["nodes"] or [{}])[0].get("commit") or {}
+    pusher = ((commit.get("author") or {}).get("user") or {}).get("login", "")
+    if prev.get("head") and cur["head"] != prev["head"] and pusher and viewer and pusher != viewer:
+        lines.append(f"担当以外が push した: {pusher} ({cur['head'][:7]})")
+    return lines
+
+
+def notice_text(item, lines, base):
+    link = f"{base}#thread={item['thread']}" if item.get("thread") and base else "なし"
+    body = "\n".join(f"- {l}" for l in lines)
+    return (f"[mayor から] pr-status の確認で、{item['pr']} に変化がありました (前回の確認との差分)。\n{body}\n"
+            f"PR: {item['url']}  Inbox のスレッド: {link}\n"
+            "対応が要るものは対応してください。もう対応済みなら返信は不要です。")
+
+
 # ---------- drafts and payloads ----------
 
 def local_date(ts, conf):
@@ -556,6 +639,21 @@ def cmd_run(a):
     items.sort(key=lambda i: (i["commander"], i["pr"]))
     snap = json.loads(SNAP.read_text()) if SNAP.exists() else {}
     diff = compare(items, snap)
+    viewer = viewer_login(warnings)
+    prev_seen = snap.get("seen")
+    notices, seen = [], {}
+    for i in items:
+        pr = fetched[i["pr"]]
+        seen[i["pr"]] = seen_state(pr)
+        lines = pr_events(pr, None if prev_seen is None else prev_seen.get(i["pr"]), conf, viewer)
+        if not lines:
+            continue
+        diff["changes"] += [f"{i['pr']}: {l}" for l in lines]
+        diff["changed"] = True
+        if i["commander"]:
+            notices.append({"pr": i["pr"], "commander": i["commander"], "issue": i["issue"], "lines": lines,
+                            "text": notice_text(i, lines, conf.get("_inbox_base", ""))})
+    diff["snapshot"]["seen"] = seen
     md = render(items, diff, conf, now, warnings)
     asks = [i for i in items if i["ask"]]
     payloads = {}
@@ -596,7 +694,7 @@ def cmd_run(a):
                               "shared": len(open_refs.get(i["stale_ask_ref"], ())) > 1}
                              for i in items if i["stale_ask_ref"]],
               "warnings": warnings, "mayor_project": project, "thread": conf["thread_name"],
-              "attached_count": len(attached), "table_count": len(rows)}
+              "attached_count": len(attached), "table_count": len(rows), "notices": notices}
     if a.dry_run:
         print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else md)
         if not a.json:
@@ -649,7 +747,13 @@ def cmd_ingest(a):
     if state and state not in REPORT_STATES:
         die(f"unknown state={state}", 2)
     sender = f.get("from") if f.get("from") not in ("", "unknown") else None
-    r = upsert(f.get("pr", ""), sender, f.get("issue") or None,
+    issue = f.get("issue") or None
+    owner = load_table().get(norm_ref(f.get("pr", "")), {}).get("commander")
+    if owner:
+        if sender and sender != owner:  # a reviewer's report: the owner should hear it (agent comments are not noticed)
+            print(f"notify-owner\t{owner}\tfrom={sender}\tstate={state}", file=sys.stderr)
+        sender = issue = None  # the first reporter owns the PR; a reviewer's report only moves the state
+    r = upsert(f.get("pr", ""), sender, issue,
                REPORT_STATES.get(state) if state else None, f.get("slack") or None)
     print("\t".join(r.get(c, "") for c in COLS))
 
