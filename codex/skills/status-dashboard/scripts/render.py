@@ -630,12 +630,22 @@ def digest_section(L, projects, prev, digest):
             rows.append(f'<li><div class="dg-ih">{nav(iview(p, it), "<b>" + e(it["id"]) + "</b> " + e(it.get("short") or it.get("title") or ""))} '
                         f'{progress_bar(oi, it)} {L.thread(tid, label="担当のスレッド") if tid else ""}</div><p>{e(di.get("text"))}</p></li>')
         nxt = f'<p class="dg-next"><b>次</b>: {e(dp["next"])}</p>' if dp.get("next") else ""
+        fig = ""
+        f = digest.get("_dir") / f'{p["id"]}.svg' if digest.get("_dir") else None
+        if f and f.exists():
+            svg = re.sub(r"<\?xml[^>]*>", "", f.read_text())
+            m = re.search(r'<svg\b[^>]*\bid="([^"]+)"', svg)
+            if m:  # every figure gets its own id, so styles and markers never point at another figure
+                svg = svg.replace(m.group(1), re.sub(r"[^\w-]", "-", f'dg-{p["id"]}'))
+            fig = f'<div class="dg-fig">{svg}</div>'
         story = f'<p>{e(dp["story"])}</p>' if dp.get("story") else ""
         out.append(f'<div class="card dg"><h3>{nav("p:" + p["id"], e(p["id"]))} <span class="dg-hl">{e(dp.get("headline"))}</span> '
                    f'{L.thread(ptid, label="プロジェクトのスレッド") if ptid else ""}</h3>{story}'
-                   f'{"<ul class=dg-is>" + "".join(rows) + "</ul>" if rows else ""}{nxt}</div>')
+                   f'{fig}{"<ul class=dg-is>" + "".join(rows) + "</ul>" if rows else ""}{nxt}</div>')
     return ('<p class="sub">解説: ' + e(digest.get("written_by") or "") + ' が ' + e(digest.get("written_at") or "")
             + ' に、各担当の欄から書きました。中身の正本は各担当の欄です。帯の 1 マスが 1 段階で、太い枠のマスがこの間に動いた段階です。</p>'
+            + '<p class="dg-legend">図の色: <span class="chip done">この間に済んだ・決まった</span><span class="chip wait">チームや人を待つ</span>'
+            '<span class="chip prog">次</span><span class="chip todo">前からのこと</span> 矢印の丸数字の順に読むと、何が起きたかを追えます。</p>'
             + "".join(out))
 
 
@@ -751,6 +761,10 @@ ul.dg-is p{margin:4px 0}
 .pbar i.mv{outline:2.5px solid var(--fg);outline-offset:1px}
 .dg-next{margin:6px 0 2px}
 details.dg-mech{margin-top:16px}
+.dg-fig{margin:8px 0;padding:8px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow-x:auto;text-align:center}
+.dg-fig svg{max-width:100%;height:auto}
+.dg-fig svg foreignObject{overflow:visible}
+.dg-legend{font-size:13px}
 .dblk{border-top:1px solid var(--line);padding:8px 0 6px}
 .dblk:first-of-type{border-top:none}
 .dh{font-weight:600;margin-bottom:6px}
@@ -798,6 +812,8 @@ def main():
     prev_day = prevs[-1].stem if prevs else ""
     digs = sorted((root / "digest").glob("*.json")) if (root / "digest").exists() else []
     digest = load_json(digs[-1]) if digs else None
+    if digest:
+        digest["_dir"] = digs[-1].with_suffix("")  # ROOT/digest/<date>/<project>.svg: one figure per project
     if digest and digest.get("base") != (base.stem if base else None):
         digest = None  # written against another baseline; show only the automatic list
 
