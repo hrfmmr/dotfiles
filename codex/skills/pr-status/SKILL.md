@@ -150,7 +150,7 @@ the first human review request is drafted only after `agent-review-done`. Direct
 ## Backfill
 
 PRs opened before this skill are invisible until attached or reported. The Mayor sends each
-focus commander one `[mayor から]` notice: attach each PR it opened or owns to its own
+commander one `[mayor から]` notice: attach each PR it opened or owns to its own
 Inbox thread (`thread_pulls` add), and report each with `report.sh --kind pr --pr <ref>
 --state <local state>` plus `--slack <url>` when a review was requested on Slack. The
 next run picks them up.
