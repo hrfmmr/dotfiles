@@ -8,7 +8,8 @@ commander. Pick a provisional name for the task and `<topic>-cmd` for the agent.
 Before step 1, count the live Claude agents (`herdr agent list`, `agent == "claude"`,
 the Mayor included). Each Claude Code session holds about 300 MB, and on 2026-11-07 26
 of them filled a 32 GB Mac into swap. When the count is above 10, show the human the
-candidates to stop first (idle workers, pend commanders) before creating the new one
+candidates to stop first (idle workers, commanders that only wait on the human or an
+outside reply) before creating the new one
 (human, 2026-11-07).
 
 1. **Keep the handoff.** Copy any handoff document the human points at out of `/tmp`
@@ -47,9 +48,9 @@ candidates to stop first (idle workers, pend commanders) before creating the new
    Use the model and effort the human named, else the other commanders'. Afterwards
    check that `~/.claude/settings.json` still has its previous `model`: a `/model`
    switch rewrites the global default.
-4. **Register and brief.** Add the roster row (focus), run `$S/mayor.sh snapshot`, add the
-   ledger section, and relay `[mayor から] … <BRIEF path> を読み、そのとおりに進めてください。`
-   with `$S/mayor.sh relay`. A new session has the Inbox tool from the start. Confirm the
+4. **Register and brief.** Add the roster row (fifth column empty), run
+   `$S/mayor.sh snapshot`, add the ledger section, and relay
+   `[mayor から] … <BRIEF path> を読み、そのとおりに進めてください。` with `$S/mayor.sh relay`. A new session has the Inbox tool from the start. Confirm the
    commander turned `working`: a codex commander may first show a hooks-trust prompt for
    the human, and input sent right after that answer can be lost.
 5. **Give the project once the ID is fixed.** When the commander reports its issue ID,

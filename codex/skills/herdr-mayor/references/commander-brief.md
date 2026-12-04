@@ -29,8 +29,8 @@ human への質問・頼みごと・報告の出し先は、あなたの状態�
 
 | あなたの状態 | 出し先 |
 |---|---|
-| focus で、Plannotator Inbox の道具があり、Mayor から Inbox の project のフォルダを伝えられている | Plannotator Inbox (1・2)。`report.sh` は 5・6 の知らせだけに使う |
-| pend と伝えられた / Inbox の道具が無い / project のフォルダがまだ無い | Mayor の inbox (`report.sh`、3・4) |
+| Plannotator Inbox の道具があり、Mayor から Inbox の project のフォルダを伝えられている | Plannotator Inbox (1・2)。`report.sh` は 5・6 の知らせだけに使う |
+| Inbox の道具が無い / project のフォルダがまだ無い | Mayor の inbox (`report.sh`、3・4) |
 
 - 道具の確かめ方: ToolSearch で `select:mcp__plannotator__plannotator_inbox` を読み込む。読み込めないときは (道具が繋がる前に始まった session)、その一回だけ `report.sh --kind other` で Mayor に知らせ、`report.sh` で進める。
 - Inbox の説明には「別の agent に起動された agent は、起動した agent に報告する」とある。Mayor があなたを起動していても、human の決定により、human への質問と報告は Inbox に直接出す。
@@ -56,7 +56,7 @@ human の答えや作業の済みの知らせは、Inbox ではなく、Mayor �
 - **スレッドに待ちが無くなったとき**: `resolve_message` で閉じる。
 - Mayor は中継のときに、どの project のどのスレッドの、どの質問 (`<message id>/<key>`) への答えかを添える。添えられていなければ、自分で `read_thread` を引いて合わせる。
 
-## 3. report.sh に書く (pend・道具が無い・フォルダがまだ無いとき)
+## 3. report.sh に書く (道具が無い・フォルダがまだ無いとき)
 
 human に実行・確認・判断・連絡してもらう必要が出たら、その場で 1 件ずつ書く。
 
@@ -127,13 +127,13 @@ Mayor は、全 commander の PR の状況を 1 つのスレッドにまとめ�
 
 ## 出し先を切り替えるとき
 
-**report.sh から Inbox に移るとき** (Mayor から project のフォルダを伝えられた、pend から focus に戻った、Inbox の道具を入れるために Mayor があなたを起動し直した):
+**report.sh から Inbox に移るとき** (Mayor から project のフォルダを伝えられた、Inbox の道具を入れるために Mayor があなたを起動し直した):
 
 1. Mayor の台帳 (場所は `$MAYOR_HOME/config` の `ledger=`) の、あなたの issue の節にある `- [ ]` の行が、あなたの未完了の項目である。一つずつ今の状態を確かめ、まだ human の答えや作業が要るものだけを Inbox に出し直す。済んだもの、要らなくなったものは出さず、どれを出さなかったかを最初のメッセージに 1 行ずつ書く。台帳は書き換えない。
 2. 起動し直しで止まった裏の見張り (hunk のコメントの watcher、PR の見張りなど) があれば、張り直す。
 3. 書き終えたら、pane で「Inbox に何件出したか」を 1 行で示す (Mayor が画面で確かめる)。
 
-**Inbox から report.sh に移るとき** (pend と伝えられた、Mayor から「report.sh に戻る」と伝えられた): 新しい human todo は `report.sh` に書く。Inbox に出している項目は、要らなくなったもの以外はそのまま置き、2 のとおり最新に保つ。
+**Inbox から report.sh に移るとき** (Mayor から「report.sh に戻る」と伝えられた): 新しい human todo は `report.sh` に書く。Inbox に出している項目は、要らなくなったもの以外はそのまま置き、2 のとおり最新に保つ。
 
 ## Mayor から届くもの
 

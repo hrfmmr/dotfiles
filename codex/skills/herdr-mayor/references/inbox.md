@@ -1,6 +1,6 @@
 # Plannotator Inbox: the Mayor's side
 
-Focus commanders with the Inbox tool ask and report to the human in the Plannotator
+Commanders with the Inbox tool ask and report to the human in the Plannotator
 Inbox. The human answers there, and each answer goes back only to the session that
 asked. The Mayor does not carry those answers (except one that never arrives, below): it
 gives every commander its own project, watches the Inbox to know where each issue stands,
@@ -71,9 +71,10 @@ MAYOR_SESSION=<this Mayor's session id> $S/watch-plannotator.sh [timeout_sec=180
 ```
 
 Run it through the background tool beside `mayor.sh watch`; the file inbox still carries
-pend and tool-less commanders and the notices addressed to the Mayor. It exits with
-`plannotator inbox changed` and one line per new message from another session or per
-answer the human sent (project, thread, author, no bodies), or with `timeout: ...`.
+commanders without the Inbox tool or a project folder, and the notices addressed to the
+Mayor. It exits with `plannotator inbox changed` and one line per new message from
+another session or per answer the human sent (project, thread, author, no bodies), or
+with `timeout: ...`.
 Record rewrites (read marks, draft picks) are ignored. The project column is the Inbox's
 internal slug (for example `u3112-63b455`), not the folder name; match it to a folder
 in `inbox-projects.tsv` and read by that folder.
@@ -106,7 +107,7 @@ list left that project out).
 
 ## Reading
 
-Read every row of a focus agent in `inbox-projects.tsv`, older projects included.
+Read every row of every agent in `inbox-projects.tsv`, older projects included.
 `read_thread` with no id, `asked_by: "anyone"` and a project folder as `project_path`
 lists that project's open threads with their open questions. Read a thread with its
 `thread_id` (and the same `project_path`) for the questions and action items still
@@ -116,7 +117,7 @@ name>」` in human-facing lines. Reading marks nothing read for the human.
 `read_thread` shows a question the human chose but did not send as `picked`. Nothing
 reaches the commander until it is sent, and the watcher never reports a pick (a pick only
 rewrites a record). So on every watcher completion, and in `todo`, look for `picked`
-questions in every focus project. Tell the human once per picked question, in the
+questions in every project. Tell the human once per picked question, in the
 summary (a summary trigger of its own, below), and note in the ledger that it was told:
 `選んだまま未送信: <place> の <question> は「<choice>」`. `todo` lists them apart from
 open questions.
@@ -193,7 +194,7 @@ pr` (`commander-brief.md`, section 6); the Mayor ingests those lines into the PR
 - **Limits:** at most 2 reminders per PR, then 要相談 in the list. A stalled PR with no
   recorded Slack URL is listed in the skill's return: ask its commander for the URL.
 - **Backfill:** PRs opened before 2026-11-12 appear once their commanders attach and
-  report them; send each focus commander one `[mayor から]` notice asking for that
+  report them; send each commander one `[mayor から]` notice asking for that
   (the skill's "Backfill").
 
 ## The Board and the status threads
@@ -207,7 +208,7 @@ threads of its own project, and the Mayor writes nowhere else. A reply in a stat
 therefore reaches the Mayor, not the commander, so every status message links the
 commander threads where the human answers.
 
-- **Scope:** every focus commander's issue has a card, including one that rests (human,
+- **Scope:** every commander's issue has a card, including one that rests (human,
   2026-11-11; the Board began on 2026-11-05 with six chosen issues). Intake creates the
   card and status thread (`intake.md`, step 7). A child issue with its own workspace gets no card of its own: it is
   a row in its parent's status thread (3x4.1 under 3x4, dy5.19 under dy5), and its
@@ -226,7 +227,7 @@ The column says where the work stands:
 | `in_review` | The human has an item that holds the work | `--you`: the human's items in one line (shown only in this column) |
 | `in_progress` | The commander is on the next step | `--say` ends with `あなたの残り: …`, since `--you` is refused here |
 | `done` / `dropped` | Shipped / cancelled | `card ship` / `card drop <reason>` |
-| `backlog` | The issue is pend | — |
+| `backlog` | Nobody works on the issue now and the human has nothing open on it | — |
 
 ```bash
 P="$MAYOR_HOME/inbox-projects/mayor--Mayor の全体の状況"
@@ -290,12 +291,12 @@ neither: it keeps only what the Inbox does not hold (SKILL.md, Protocol 4).
 
 Per-event updates drift: relaying a burst of events, the Mayor updates the ledger and
 the summary and skips the card, and a card made once is never touched again. On
-2026-11-11 most cards were 1–5 days stale, three focus commanders had none, and a card
+2026-11-11 most cards were 1–5 days stale, three commanders had none, and a card
 sat in Done while its project still held open questions. So in every `todo` and
 `status`, and at least once per working half-day, run `card list --all` and compare it
 with the roster and the reads ("Reading"):
 
-- every focus issue that is not a child has exactly one card (rested commanders too);
+- every issue that is not a child has exactly one card (rested commanders too);
 - a card whose last word is older than its projects' newest message is rewritten from
   the reads, with a new status message;
 - a card in `done` or `dropped` whose projects still hold open questions or action items
@@ -335,7 +336,7 @@ human's messages arrived").
 | `card create` or `card link` prints the usage text | More than one `--ref` in one call | One `--ref` per call; add more with `card link` |
 | `card_other_project` when linking a thread | The thread lives in a commander's project; a card links only its own project's threads | Write an `<issue>: 現況` thread in the Mayor's project, link that, and link the commander thread from its message |
 | A child's status thread sits in the child's own project | It was sent with the child's `project_path` | Status threads go only in the Mayor's project; put the child's state as a row in the parent's status thread |
-| Cards days stale, a focus commander with no card, a Done card with open items | Cards were updated only when the Mayor remembered; intake made none | Create at intake; run the audit ("Auditing the Board") in every `todo` and `status` |
+| Cards days stale, a commander with no card, a Done card with open items | Cards were updated only when the Mayor remembered; intake made none | Create at intake; run the audit ("Auditing the Board") in every `todo` and `status` |
 | A status message carries a wrong time | It was written before checking the clock | Run `date` before writing the time |
 | The count of the human's turn drifts from the Inbox | It was carried over from the previous message | Rebuild あなたの番 from every thread of the issue's projects each time |
 | `switch-to-inbox.sh` keeps exiting 3 | The commander is busy, asking, or holds a draft or background work; or a cause that waiting does not clear (see above) | Retry when it settles; `STOP_BG=1` only when stopping its background work is acceptable; otherwise tell the human |

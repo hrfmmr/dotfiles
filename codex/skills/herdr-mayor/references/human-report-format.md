@@ -1,7 +1,7 @@
 # Human-facing report format
 
 How the Mayor writes every reply to the human. `todo` and `status` use the full layout
-with one box diagram per focus issue; every other reply (a relay report, a background
+with one box diagram per issue; every other reply (a relay report, a background
 event, an answer) uses the same prose rules and the same closing block, without
 diagrams. The human reads these replies instead of the ledger, so each one must let
 them act without rereading another conversation.
@@ -30,22 +30,20 @@ rules in every reply. The points that matter most here:
 
 1. **結論**: how many items are the human's turn, and which one to do first.
 2. **急ぎ**: urgent items, if any, in the item form below.
-3. **One section per presented issue** (focus only; pend too with `--all`), ordered by
-   whose turn it is (the human's turn first). An issue with no open items, or whose
-   open items block no agent and no next step (reads only, a push, a commander that is
-   gone), gets one line in a list after the sections and no diagram; that line still
-   names the actions. Each full section has:
+3. **One section per issue**, ordered by whose turn it is (the human's turn first). An
+   issue with no open items, or whose open items block no agent and no next step (reads
+   only, a push, a commander that is gone), gets one line in a list after the sections
+   and no diagram; that line still names the actions. Each full section has:
    - heading: `**<issue> <short title in words>** — <workspace label>:<agent name>`;
    - the box diagram (below) in a `text` code fence;
    - prose: whose turn it is now, what to do, why, and where; then the issue's other
      open items (reviews that block nothing) as a short list;
    - `status` only: one line on the commander's state (working, idle since HH:MM,
      question open on screen) and anything stale.
-4. **issue をまたぐ依存**: one line per focus step that waits on another issue.
-5. **保留**: one line with the pend count.
-6. **status only**: how notices reach the Mayor (Protocol 3, both the file inbox and the
+4. **issue をまたぐ依存**: one line per step that waits on another issue.
+5. **status only**: how notices reach the Mayor (Protocol 3, both the file inbox and the
    Plannotator Inbox), in plain words.
-7. The closing block.
+6. The closing block.
 
 ## Box diagram (`todo` and `status` only)
 
@@ -131,4 +129,4 @@ appendix. Group the waiting items by whose turn it is, the human's turn first.
   Give each other issue one concrete line that still names its actions (for example
   `0hd: hunk のレビュー 2 件と、次の作業 (閾値の較正など) の指示。todo で詳しく出します`),
   never a bare `あなたの判断`.
-- Omit a group that has no items. Pend items stay out unless `--all` was asked.
+- Omit a group that has no items.

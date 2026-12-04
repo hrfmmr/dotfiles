@@ -68,6 +68,6 @@ herdr pane rename "$pane" "$name" >/dev/null 2>&1
 got=$(herdr agent get "$name" 2>/dev/null | jq -r '"\(.result.agent.pane_id) \(.result.agent.agent_session.value)"')
 [ "$got" = "$pane $sid" ] || { echo "FAIL $name: after restart got '$got', want '$pane $sid'"; exit 1; }
 sleep 2
-"$S/mayor.sh" relay "$name" "[mayor から] focus の担当は、human への質問と報告を Plannotator Inbox に出します (human の決定)。Inbox の道具が使えるように、同じ session のまま起動し直しました。${brief} を読み、「出し先を切り替えるとき」のとおりに Inbox へ移ってください。あなたの issue の識別子は ${issue}、Inbox の project のフォルダは ${proj} です。${stopped_bg:+起動し直すときに、裏で動いていた作業 (見張りなど) は止まりました。要るものを張り直してください。}" >/dev/null \
+"$S/mayor.sh" relay "$name" "[mayor から] 担当は、human への質問と報告を Plannotator Inbox に出します (human の決定)。Inbox の道具が使えるように、同じ session のまま起動し直しました。${brief} を読み、「出し先を切り替えるとき」のとおりに Inbox へ移ってください。あなたの issue の識別子は ${issue}、Inbox の project のフォルダは ${proj} です。${stopped_bg:+起動し直すときに、裏で動いていた作業 (見張りなど) は止まりました。要るものを張り直してください。}" >/dev/null \
   || { echo "WARN $name: restarted but brief not sent"; exit 4; }
 echo "ok $name: $model $e session=${sid:0:8} pane=$pane project=$folder"
