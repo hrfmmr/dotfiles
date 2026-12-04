@@ -5,14 +5,14 @@ description: >-
   agents of many parallel issue workspaces, track everything the human must do or
   decide (apply, merge, review, approvals, open questions), guide the human to where
   each one is answered, and relay the human's instructions verbatim to the commander
-  that owns the issue. Focus commanders ask the human in the Plannotator Inbox, which
+  that owns the issue. Commanders ask the human in the Plannotator Inbox, which
   the Mayor watches. Aggregation and relay only; it never dispatches work or answers for
   the human, and creates a new workspace and commander only on the human's
   explicit request (intake). Use when the user asks for a Mayor or human-todo
   aggregator across Herdr workspaces, says /herdr-mayor, "what do I need to do across
   the agents", "relay this to the commander of that issue", "add a workspace for this
   task", or resumes a Mayor session. Sub-commands: help, start, todo, ask, relay, done,
-  focus, pend, status, watch, intake, restore, handoff, resume.
+  status, watch, intake, restore, handoff, resume.
   Requires HERDR_ENV=1. Composes the herdr and pr-status skills.
 ---
 
@@ -25,9 +25,11 @@ owning their issues; the Mayor only moves information between them and the human
 The hard part is delivery, not bookkeeping. `herdr agent prompt` types keys into the
 target pane, so a prompt sent while that agent shows a question lands inside the
 question. The Mayor itself asks the human through native ask, so commanders must not
-type into the Mayor either. Focus commanders therefore ask the human in the Plannotator
-Inbox, which returns each answer straight to the asking session; the others write to a
-file inbox; and every Mayor-to-commander send goes through a status check.
+type into the Mayor either. Commanders therefore ask the human in the Plannotator Inbox,
+which returns each answer straight to the asking session; one without the Inbox tool or
+a project folder yet writes to a file inbox; and every Mayor-to-commander send goes
+through a status check. Every commander is treated alike: whatever reaches the Mayor
+goes to the human as it is (human, 2026-12-04).
 
 ## Roles
 
@@ -73,8 +75,8 @@ it has none).
    runtime restrictions (including a prohibition on `mayor.sh watch`) and select a
    delivery mode with Protocol 3; a model or client name alone does not prove wakeup support.
 5. Write every reply to the human by `references/human-report-format.md`: reader-first
-   prose (load the `reader-first` skill for `todo` and `status`), a box diagram per focus
-   issue in `todo` and `status`, and the closing block in every reply.
+   prose (load the `reader-first` skill for `todo` and `status`), a box diagram per issue
+   in `todo` and `status`, and the closing block in every reply.
 6. Load the Inbox tool (`ToolSearch` `select:mcp__plannotator__plannotator_inbox`) and
    `references/inbox.md`. Write only in the Mayor's own Inbox project; never delete a
    project or thread, or edit files under `~/.plannotator/inbox`.
@@ -91,11 +93,10 @@ An unknown word: run `help`.
 |---|---|---|
 | `help` | "使い方は?", "何ができる?" | `mayor.sh help` prints this table; show it to the human in their language |
 | `start` | "Mayor を始めて" | Protocols 0–3: take the name, build the roster, brief, select delivery mode |
-| `todo [--all]` | "human check が要るものは?", "いま何をすればいい?" | The `todo` steps below, laid out by `references/human-report-format.md`; `--all` adds pend issues |
-| `ask` | "確認を聞いて" | Ask the open focus `confirm` items from the file inbox (Protocol 5) |
+| `todo` | "human check が要るものは?", "いま何をすればいい?" | The `todo` steps below, laid out by `references/human-report-format.md` |
+| `ask` | "確認を聞いて" | Ask the open `confirm` items from the file inbox (Protocol 5) |
 | `relay <issue or name> <text>` | "〜に伝えて" | Relay the text verbatim to the owner (Protocol 5) |
 | `done <key or Inbox item> [note]` | "〜は済んだ" | Relay `[mayor 中継] human: <item> は済んだ。<note>` to its owner, naming the Inbox project, thread and question for an Inbox item; move a ledger item to done |
-| `focus <issue or name>...` / `pend <issue or name>...` | "〜を優先に", "〜は後回し" | `mayor.sh priority`, then the Priority section's follow-ups |
 | `status` | "commander の様子は?" | `mayor.sh status`, Protocol 3 delivery checks, the Board audit (`references/inbox.md`), plus one line per commander that is not idle/acked; laid out like `todo` by `references/human-report-format.md` |
 | `watch start` / `watch stop` / `watch status` | "見張りを再開して", "現況通知を止めて", "見張りは動いてる?" | The `watch` steps below: start or stop both watchers, or report them |
 | `intake <request>` | "このタスクの workspace を足して", "新しい commander を立てて" | Only on the human's explicit request: Protocol 7 (brief, workspace and commander, Inbox project once the issue ID is fixed) |
@@ -106,11 +107,11 @@ An unknown word: run `help`.
 ### `todo`
 
 1. Drain the file inbox: `mayor.sh new`, process (Protocol 4), `mayor.sh ack <upto>`.
-2. Read each focus project in `inbox-projects.tsv` (`references/inbox.md`, "Reading"):
+2. Read each project in `inbox-projects.tsv` (`references/inbox.md`, "Reading"):
    open questions and action items are the human's turn; show `picked` as 選んだまま未送信.
    Bring each Board issue's status thread and card up to these reads, and run the Board
    audit (`references/inbox.md`, "The Board and the status threads", "Auditing the Board").
-3. `mayor.sh status`. For each focus commander that is `blocked`, not acked, or has
+3. `mayor.sh status`. For each commander that is `blocked`, not acked, or has
    been asking in its own pane, read it (`herdr agent read <name> --source
    recent-unwrapped --lines 80`; while it is working that read is refused with
    `agent_not_idle`, so use `--source visible`) and copy the requests addressed to the
@@ -121,13 +122,12 @@ An unknown word: run `help`.
    unconfirmed and ask the commander to re-report the current state.
 4. For ledger items tied to a PR, check `gh pr view <n> -R <repo> --json state`; move
    merged or closed ones to done.
-5. Present, focus only (pend too with `--all`), by `references/human-report-format.md`:
-   a short conclusion, urgent first, then one section per presented issue with its box
-   diagram (an issue with no open items gets one line and no diagram),
-   whose turn it is and where to go, then a line on cross-issue dependencies (a focus
-   step waiting on a pend decision), one line with the pend count, and the closing
+5. Present every issue by `references/human-report-format.md`: a short conclusion,
+   urgent first, then one section per issue with its box diagram (an issue with no open
+   items gets one line and no diagram), whose turn it is and where to go, then a line on
+   cross-issue dependencies (a step waiting on another issue's decision), and the closing
    block that groups the waiting items by whose turn it is.
-6. Ask any focus `confirm` items not asked yet (Protocol 5). In event mode only,
+6. Ask any `confirm` items not asked yet (Protocol 5). In event mode only,
    re-arm the watchers first if needed; in pull/live mode follow Protocol 3 instead.
 
 ### `watch`
@@ -166,7 +166,7 @@ running; the Mayor is in Pull mode from then on.
 2. Select the delivery mode by Protocol 3, then arm one of each through the background
    tool: `$S/mayor.sh watch` and `MAYOR_SESSION=<this session id> $S/watch-plannotator.sh`.
 3. Catch up on the stopped period without relying on the first run: `mayor.sh new` and
-   Protocol 4, then list each focus project's threads (`read_thread` without an id,
+   Protocol 4, then list each project's threads (`read_thread` without an id,
    `asked_by: "anyone"`) and read those with activity after the stop time in the ledger.
    A stopped Inbox watcher can have dropped events (`references/inbox.md`, "Watching").
    Then check delivery and update the status threads, cards, summary and ledger as on a
@@ -250,16 +250,19 @@ the workspace in the sidebar; that is expected for the Mayor's own workspace.
    roster row's name, run `$S/mayor.sh snapshot`, and send the commander a `[mayor から]`
    notice: its `report.sh` sender becomes the new name, and existing keys keep the old
    prefix and still work with `done` / `cancel`.
-5. Write `$MAYOR_HOME/roster.tsv` (`pane_id<TAB>name<TAB>issue<TAB>workspace label<TAB>priority`).
-   Record workspaces with no live agent in the ledger section for them; do not watch them.
+5. Write `$MAYOR_HOME/roster.tsv` (`pane_id<TAB>name<TAB>issue<TAB>workspace label<TAB><TAB>role<TAB>parent`).
+   Leave the fifth column empty: it once held a priority, and it stays so that role and
+   parent keep their positions for the tools that read the roster by position
+   (`pr-status`, standup). Record workspaces with no live agent in the ledger section for
+   them; do not watch them.
 
 ## Protocol 2: Brief the commanders
 
-`references/commander-brief.md` is the commanders' protocol: a focus commander with the
-Inbox tool and a project folder uses the Plannotator Inbox; others, and every notice to
-the Mayor (a fixed issue ID, a delegation, the ack), use `report.sh`.
+`references/commander-brief.md` is the commanders' protocol: a commander with the Inbox
+tool and a project folder uses the Plannotator Inbox; others, and every notice to the
+Mayor (a fixed issue ID, a delegation, the ack), use `report.sh`.
 
-1. Give each focus commander whose issue ID is fixed an Inbox project with
+1. Give each commander whose issue ID is fixed an Inbox project with
    `$S/mayor.sh project <name> <issue>` (`references/inbox.md`, "Projects"). Never create
    one under a provisional ID that a tracker issue will replace.
 2. Send each commander the brief once, through the relay helper:
@@ -274,7 +277,7 @@ $S/mayor.sh relay <name> "[mayor から] この herdr session には Mayor (herd
   appears as `blocked` and the human answers there.
 Track who has acked; re-brief anyone silent after their next settled state.
 
-3. A focus commander whose session predates the Inbox tool cannot load it: restart it
+3. A commander whose session predates the Inbox tool cannot load it: restart it
    with `$S/switch-to-inbox.sh <name> <issue>` (`references/inbox.md`).
 
 ## Protocol 3: Select delivery and monitor
@@ -320,8 +323,8 @@ $S/mayor.sh watch      # only through a verified background-completion tool
 ```
 
 The watcher exits with events: `inbox N new line(s)`, `blocked <pane> <name>`,
-`gone <pane> <name>`, `name_lost <pane> <name>`. It notifies urgent focus lines and
-newly blocked focus commanders, and snapshots names each loop. On completion,
+`gone <pane> <name>`, `name_lost <pane> <name>`. It notifies urgent lines and newly
+blocked commanders, and snapshots names each loop. On completion,
 process the events below and re-arm **before** a native ask. A running watcher
 without a working conversation wakeup path is not event mode.
 
@@ -343,7 +346,7 @@ its short summary. PR status never goes into the summary thread.
 1. Identify the awaited commanders and replies, plus any requested deadline. Run
    `$S/mayor.sh new` and read the awaited Inbox threads immediately; check replies already
    present before doing independent work.
-2. Process the inbox below. Relay each new focus reply (including a partial answer)
+2. Process the inbox below. Relay each new reply (including a partial answer)
    or human action in commentary immediately, before side work or other replies. Then persist
    it in the ledger and ack only the processed `upto`; do not ack an unseen reply.
 3. Read the awaited panes too: use `visible` while working and `recent-unwrapped`
@@ -375,28 +378,6 @@ its short summary. PR status never goes into the summary thread.
 
 In pull/live mode, use `mayor.sh status` for roster conditions and `mayor.sh snapshot`
 on startup and roster/name changes; these modes do not run the watcher's snapshot loop.
-Apply the same focus/pend escalation rules in every mode.
-
-## Priority: focus and pend
-
-The human may name the issues to focus on. Record it in the roster's fifth column
-(`focus` or `pend`; empty means `focus`), not in the issue tracker unless asked:
-`$S/mayor.sh priority <name or issue> focus|pend`. An issue also matches its children
-(`0hd` covers `0hd.1.8`); name a commander to change only that one.
-
-- `focus`: escalate as usual (present, notify, ask `confirm` items).
-- `pend`: keep recording its items in a "保留" section of the ledger, but do not present
-  them, ask its `confirm` items, or guide the human to its panes. The watcher already
-  ignores a pend commander's `blocked` state and only notifies urgent lines from focus
-  senders; `mayor.sh new` prefixes every line with its sender's priority.
-- An `urgent=yes` line from a pend issue: read it, and escalate it only when it concerns
-  a production outage or production impact (notify with `herdr notification show`
-  yourself). Hold every other pend urgent.
-- Tell each pend commander once, with a `[mayor から]` message, that its human todos are
-  held and now go to `report.sh`, so it does not wait on an answer that will not come soon.
-- When priorities change, move items between the ledger sections and ask the newly
-  focused `confirm` items. A commander back in focus returns to the Inbox (Protocol 2
-  steps 1 and 3, or a `[mayor から]` notice to switch by its brief).
 
 ## Resting and waking commanders
 
@@ -432,17 +413,17 @@ The human reads where each issue stands on the Board and in the status threads
 (git history, grep) for recovering after a summary or a handoff, and holds only what the
 Inbox does not (human, 2026-11-05): relays the Mayor sent and whether each arrived; the
 human's decisions and standing rules that came outside the Inbox; the items that arrive
-by `report.sh` from pend and tool-less commanders, for which it stays the source of
-truth; and the commander list with the workspaces that have no agent. Never copy Inbox
-questions, answers or per-issue events into it; finished entries go to 済んだもの. The
-file inbox is only a queue.
+by `report.sh` from commanders without the Inbox tool or a project folder, for which it
+stays the source of truth; and the commander list with the workspaces that have no
+agent. Never copy Inbox questions, answers or per-issue events into it; finished entries
+go to 済んだもの. The file inbox is only a queue.
 
 - File inbox fields are ` | `-separated `key=value` pairs (`from issue key kind urgent
   where what done_when`, plus `q options rec` for `confirm`).
 - Each relay (`mayor.sh relay`, a `[mayor から]` notice, a broadcast) gets one line under
   中継の記録: time, to whom, which human message (Inbox id) or notice, and whether it
   arrived and how that was checked.
-- New item: add under file inbox の項目 (a pend issue's under 保留), urgent ones first.
+- New item: add under file inbox の項目, urgent ones first.
   `done` / `cancel`: move the item with that key to the done section.
   `ack`: mark the commander briefed; no item.
   `pr`: no item; record it with the `pr-status` skill (`pr_status.py ingest "<line>"`).
@@ -466,7 +447,7 @@ file inbox is only a queue.
   never enough. Diagrams belong to `todo` and `status` only.
 - When a human must decide or operate, surface that action immediately as an
   `あなたの番` item of the closing block (no diagram), even if the human invoked
-  `status`, `relay`, or monitoring. Honor the focus/pend rules above. The item carries
+  `status`, `relay`, or monitoring. The item carries
   the kind and purpose (why action is needed), confirmed / unconfirmed with its source,
   the human's exact action or the decision with its choices, and the place
   (`<workspace label>:<agent name>`, the Inbox project and thread, or page), on the
@@ -597,7 +578,7 @@ reboot) therefore goes through a written handoff.
 **Leaving** (`handoff`):
 
 1. Write `$MAYOR_HOME/handoff.md`: where each source of truth lives, the decisions made
-   with the human that are not in this skill (priorities, relay rules agreed, who may be
+   with the human that are not in this skill (relay rules agreed, who may be
    spawned), each commander's quirks (does not use the inbox, open asks herdr misreports,
    context pressure, stopped background jobs), lessons learned, and side work done in
    the session. Record the delivery mode, wakeup evidence, notifier path/PID (if any),
@@ -619,8 +600,8 @@ reboot) therefore goes through a written handoff.
 `$S/mayor.sh new` for anything unprocessed, `$S/mayor.sh status`, and the Inbox reads of
 `todo` step 2; select and verify delivery with Protocol 3 rather than unconditionally
 starting watch. Run the Inbox watcher with this session's id as `MAYOR_SESSION`, only
-after the predecessor's run has exited. Report the current position: each focus issue
-with its next human todo, delivery mode/coverage, and the cautions from the handoff file.
+after the predecessor's run has exited. Report the current position: each issue with its
+next human todo, delivery mode/coverage, and the cautions from the handoff file.
 
 ## Failure modes
 
@@ -635,7 +616,7 @@ with its next human todo, delivery mode/coverage, and the cautions from the hand
 | A relay was held for a "draft" that the human never typed | A plain read shows Claude Code's prompt suggestion (dim ghost text) as if it were input | Check ANSI: dim means suggestion, so send. To stop suggestions: `/config` Prompt suggestions, `promptSuggestionEnabled: false`, or `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false` (the variable wins) |
 | A relay sat pending although the human had already said it | The turn ended on a refusal (busy / draft) with no retry | Write it pending, run `relay --until-sent` through the background tool, report when it lands |
 | A commander asks whether an approval includes the next step | The relay carried a condition the human never stated | Relay facts only; check the request and standing rules, ask only if scope remains unclear, then record the answer |
-| A question is on screen but the status is `done` or `idle` | Herdr does not always classify an open ask as `blocked`, so the watcher misses it | `todo` reads the panes of focus commanders anyway; never relay to a pane whose screen shows a question |
+| A question is on screen but the status is `done` or `idle` | Herdr does not always classify an open ask as `blocked`, so the watcher misses it | `todo` reads every commander's pane anyway; never relay to a pane whose screen shows a question |
 | Watcher refuses to start | Another watcher holds `watch.pid` | Verify its identity and delivery mode; leave it running or stop only the verified owner |
 | A notice appeared but a reply was not relayed | A notify-only process did not resume the conversation | Drain `new` now; use pull or keep the turn open for live relay |
 | `watcher=stopped` but notifications continue | Watcher and notifier are separate processes | Check notifier, conversation wakeup and unprocessed inbox separately |

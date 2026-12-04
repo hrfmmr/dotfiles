@@ -2,9 +2,10 @@
 # Mayor side helpers. State lives in $MAYOR_HOME (default ~/.local/state/herdr-mayor):
 #   inbox.md    commanders append human-todo lines here (scripts/report.sh)
 #   cursor      last inbox line the Mayor has processed
-#   roster.tsv  pane_id <TAB> name <TAB> issue <TAB> workspace label <TAB> priority
+#   roster.tsv  pane_id <TAB> name <TAB> issue <TAB> workspace label <TAB> (unused)
 #               [<TAB> role (lead|commander|resident, empty=commander) <TAB> parent lead]  (# lines ignored)
-#               priority is focus (escalate to the human) or pend (hold in the ledger); empty = focus
+#               the fifth column is unused and left empty; it stays so the later columns keep
+#               their positions for the tools that read the roster by position
 #   seen        conditions the watcher already reported (blocked / gone / name_lost)
 #   config      ledger=<path to the human-facing ledger note>
 #   herdr-names.tsv  every named agent ever seen: name kind ws_label tab pane pane_label cwd session last_seen
@@ -15,7 +16,7 @@
 #
 #   mayor.sh init [--ledger <path>]   create the state dir (keeps existing files)
 #   mayor.sh survey                   every agent: ws, ws label, pane, name, label, kind, status
-#   mayor.sh new                      unprocessed inbox lines as "<lineno><TAB><priority><TAB><line>", then "upto=<n>"
+#   mayor.sh new                      unprocessed inbox lines as "<lineno><TAB><line>", then "upto=<n>"
 #   mayor.sh ack <n>                  mark inbox lines up to <n> processed
 #   mayor.sh watch                    block until something needs the Mayor, print events, exit 0
 #   mayor.sh relay [--until-sent [--timeout SEC]] <name> <text>
@@ -25,7 +26,6 @@
 #                                     until sent or SEC (1800) has passed; run it through the background tool
 #   mayor.sh help                     the skill's sub-command table, read from SKILL.md
 #   mayor.sh status                   roster rows with live status and whether each acked; watcher state
-#   mayor.sh priority <name|issue> focus|pend   set the roster priority (an issue also matches its children)
 #   mayor.sh snapshot                 merge the live agent names into herdr-names.tsv
 #   mayor.sh restore [--apply]        after a herdr restart, plan (or apply) the names back onto panes
 #   mayor.sh forget <name>            drop a name from herdr-names.tsv
@@ -58,7 +58,7 @@ cmd_init() {
   mkdir -p "$home"
   touch "$inbox" "$seen_f"
   [ -f "$cursor_f" ] || echo 0 > "$cursor_f"
-  [ -f "$roster" ] || printf '# pane_id\tname\tissue\tworkspace\tpriority\trole\tparent\n' > "$roster"
+  [ -f "$roster" ] || printf '# pane_id\tname\tissue\tworkspace\t(unused)\trole\tparent\n' > "$roster"
   if [ -n "$ledger" ]; then
     printf 'ledger=%s\n' "$ledger" > "$config"
   fi
@@ -82,23 +82,16 @@ cmd_survey() {
     | @tsv'
 }
 
-# Inbox lines after cursor $1 (up to line $2) as "<lineno><TAB><priority><TAB><line>".
-# Priority comes from the sender's roster row; a sender missing from the roster is "?".
-inbox_with_priority() {
-  awk -F'\t' -v c="$1" -v n="$2" '
-    FNR == NR { if ($1 !~ /^#/ && $2 != "") prio[$2] = ($5 == "" ? "focus" : $5); next }
-    FNR > c && FNR <= n {
-      p = "?"
-      if (match($0, /\| from=[^|]* \|/)) { f = substr($0, RSTART + 7, RLENGTH - 9); if (f in prio) p = prio[f] }
-      printf "%d\t%s\t%s\n", FNR, p, $0
-    }' "$roster" "$inbox"
+# Inbox lines after cursor $1 (up to line $2) as "<lineno><TAB><line>".
+inbox_after() {
+  awk -v c="$1" -v n="$2" 'NR > c && NR <= n { printf "%d\t%s\n", NR, $0 }' "$inbox"
 }
 
 cmd_new() {
   need_home
   local c n
   c=$(cursor); n=$(inbox_lines)
-  [ "$n" -le "$c" ] || inbox_with_priority "$c" "$n"
+  [ "$n" -le "$c" ] || inbox_after "$c" "$n"
   echo "upto=$n"
 }
 
@@ -112,9 +105,9 @@ cmd_ack() {
 
 # Current conditions on roster panes, one per line: "<kind> <pane> <name>".
 conditions() {
-  local list pane name issue ws prio row status got
+  local list pane name issue ws row status got
   list=$1
-  while IFS=$'\t' read -r pane name issue ws prio _role _parent; do
+  while IFS=$'\t' read -r pane name issue ws _unused _role _parent; do
     case "$pane" in ''|\#*) continue ;; esac
     row=$(jq -r --arg p "$pane" '.result.agents[] | select(.pane_id == $p) | "\(.agent_status)\t\(.name // "")"' <<<"$list")
     if [ -z "$row" ]; then
@@ -122,8 +115,7 @@ conditions() {
       continue
     fi
     status=${row%%$'\t'*}; got=${row#*$'\t'}
-    # A pend commander's open question is held, not escalated, so it does not wake the Mayor.
-    [ "$status" = blocked ] && [ "${prio:-focus}" != pend ] && echo "blocked $pane $name"
+    [ "$status" = blocked ] && echo "blocked $pane $name"
     [ "$got" = "$name" ] || echo "name_lost $pane $name"
   done < "$roster"
   herdr agent get mayor >/dev/null 2>&1 || echo "name_lost ${HERDR_PANE_ID:-?} mayor"
@@ -148,8 +140,7 @@ cmd_watch() {
     c=$(cursor); n=$(inbox_lines)
     if [ "$n" -gt "$c" ]; then
       fresh="inbox $((n - c)) new line(s), run: mayor.sh new"
-      # Notify only for focus senders; the Mayor reads pend urgents and decides itself.
-      urgent=$(inbox_with_priority "$c" "$n" | awk -F'\t' '$2 != "pend" && /\| urgent=yes \|/' | cut -f3- | head -3)
+      urgent=$(inbox_after "$c" "$n" | grep -F '| urgent=yes |' | cut -f2- | head -3)
       [ -z "$urgent" ] || notify "mayor: 急ぎの human todo" "$(printf '%s' "$urgent" | sed -E 's/.*\| issue=([^|]*) \|.*\| what=([^|]*).*/\1: \2/' | head -1)"
     fi
     if list=$(herdr agent list 2>/dev/null); then
@@ -184,11 +175,11 @@ cmd_help() {
 
 cmd_status() {
   need_home
-  local list acked pane name issue ws prio row st got a pidf=$home/watch.pid
+  local list acked pane name issue ws row st got a pidf=$home/watch.pid
   list=$(herdr agent list) || die "herdr agent list failed"
   acked=$(sed -nE 's/.*\| from=([^|]*) \|.*\| kind=ack \|.*/\1/p' "$inbox" | sort -u)
-  printf 'name\tissue\tpriority\tstatus\tacked\n'
-  while IFS=$'\t' read -r pane name issue ws prio _role _parent; do
+  printf 'name\tissue\tstatus\tacked\n'
+  while IFS=$'\t' read -r pane name issue ws _unused _role _parent; do
     case "$pane" in ''|\#*) continue ;; esac
     row=$(jq -r --arg p "$pane" '.result.agents[] | select(.pane_id == $p) | "\(.agent_status)\t\(.name // "")"' <<<"$list")
     if [ -z "$row" ]; then st=gone; else
@@ -196,7 +187,7 @@ cmd_status() {
       [ "$got" = "$name" ] || st="$st,name_lost"
     fi
     grep -qxF "$name" <<<"$acked" && a=yes || a=no
-    printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$issue" "${prio:-focus}" "$st" "$a"
+    printf '%s\t%s\t%s\t%s\n' "$name" "$issue" "$st" "$a"
   done < "$roster"
   if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then
     echo "watcher=running pid $(cat "$pidf")"
@@ -205,23 +196,6 @@ cmd_status() {
   fi
 }
 
-cmd_priority() {
-  need_home
-  local target=${1:-} prio=${2:-}
-  case "$prio" in focus|pend) ;; *) die "usage: mayor.sh priority <name|issue> focus|pend" ;; esac
-  [ -n "$target" ] || die "usage: mayor.sh priority <name|issue> focus|pend"
-  # A name, an exact issue, or an issue's children (0hd matches 0hd.1.8, not 0hdx).
-  if awk -F'\t' -v OFS='\t' -v t="$target" -v p="$prio" '
-       /^#/ { print; next }
-       $2 == t || $3 == t || index($3, t ".") == 1 { $5 = p; hit = 1 }
-       { print }
-       END { exit hit ? 0 : 3 }' "$roster" > "$roster.tmp"; then
-    mv "$roster.tmp" "$roster"
-  else
-    rm -f "$roster.tmp"; die "no roster row matches $target"
-  fi
-  awk -F'\t' -v t="$target" '!/^#/ && ($2 == t || $3 == t || index($3, t ".") == 1) { print $2 "\t" $3 "\t" $5 }' "$roster"
-}
 
 herdr_state() {
   ws=$(herdr workspace list) && panes=$(herdr pane list) && agents=$(herdr agent list) \
@@ -427,7 +401,6 @@ case "$sub" in
   relay) cmd_relay "$@" ;;
   help) cmd_help ;;
   status) cmd_status ;;
-  priority) cmd_priority "$@" ;;
   snapshot) cmd_snapshot ;;
   restore) cmd_restore "$@" ;;
   forget) cmd_forget "$@" ;;
