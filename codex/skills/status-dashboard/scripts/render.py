@@ -382,6 +382,21 @@ def issue_section(L, D, p, it, now, stale_h):
 
 # ---------- project view ----------
 
+DONE_WORDS = {"closed", "done", "完了", "済"}
+TODO_WORDS = {"not_started", "todo", "未着手"}
+
+
+def issue_state(it):
+    """'done' when closed or every phase is done, 'todo' when not started, else 'open'."""
+    st = str(it.get("bd_status") or "").lower()
+    if st in DONE_WORDS:
+        return "done"
+    if st in TODO_WORDS:
+        return "todo"
+    ph = it.get("phases") or []
+    return "done" if ph and all(x.get("status") == "done" for x in ph) else "open"
+
+
 def all_turns(p):
     out = [(None, h) for h in p.get("human_turn", [])]
     for it in p["_issues"]:
@@ -399,12 +414,18 @@ def project_section(L, p, now, stale_h):
         icp = it.get("current_position") or {}
         tid, tname = first_thread(it)
         n = len(it.get("human_turn", []))
-        rows.append(f"""<tr><td>{nav(iview(p, it), '<b>' + e(it['id']) + '</b>')}<div class="sub">{e(it.get('owner'))}</div></td>
-<td>{e(it.get('title'))}</td><td class="pcol">{progress(it.get('phases', []))}</td>
-<td>{e(icp.get('text'))}<div class="sub">{e(icp.get('as_of'))} 時点 {L.thread(tid, tname, '担当のスレッド')}</div></td>
-<td class="num">{f'<span class="chip wait">{n}</span>' if n else '<span class="sub">なし</span>'}</td><td>{fresh(it, now, stale_h)}</td></tr>""")
-    table = ('<table class="sum"><thead><tr><th>issue</th><th>中身</th><th>マイルストーン</th><th>いまの位置</th><th>あなたの番</th><th>欄を書いた日時</th></tr></thead>'
-             f'<tbody>{"".join(rows)}</tbody></table>') if rows else ""
+        rows.append(f"""<tr data-st="{issue_state(it)}"><td class="c-id">{nav(iview(p, it), '<b>' + e(it['id']) + '</b>')}<div class="sub">{e(it.get('owner'))}</div></td>
+<td class="c-txt">{e(it.get('title'))}</td><td class="pcol">{progress(it.get('phases', []))}</td>
+<td class="c-long">{e(icp.get('text'))}<div class="sub">{e(icp.get('as_of'))} 時点 {L.thread(tid, tname, '担当のスレッド')}</div></td>
+<td class="num">{f'<span class="chip wait">{n}</span>' if n else '<span class="sub">なし</span>'}</td><td class="c-date">{fresh(it, now, stale_h)}</td></tr>""")
+    nst = {k: sum(1 for it in p["_issues"] if issue_state(it) == k) for k in ("todo", "open", "done")}
+    filt = ('<div class="stf" role="group" aria-label="状態で絞る">'
+            f'<button type="button" class="on" data-f="all">すべて ({len(rows)})</button>'
+            + (f'<button type="button" data-f="todo">未着手 ({nst["todo"]})</button>' if nst["todo"] else "")
+            + f'<button type="button" data-f="open">進行中 ({nst["open"]})</button>'
+            f'<button type="button" data-f="done">完了 ({nst["done"]})</button></div>') if rows else ""
+    table = filt + ('<div class="tw"><table class="sum iss"><thead><tr><th>issue</th><th>中身</th><th>マイルストーン</th><th>いまの位置</th><th>あなたの番</th><th>欄を書いた日時</th></tr></thead>'
+             f'<tbody>{"".join(rows)}</tbody></table></div>') if rows else ""
     turns = []
     for it, h in all_turns(p):
         where = nav(iview(p, it), e(it["id"])) + " " if it else ""
@@ -713,6 +734,11 @@ JS = r"""
     if(ev.target.closest('.menu-toggle')){document.body.classList.toggle('side-open');return;}
     var j=ev.target.closest('a[data-jump]');
     if(j){ev.preventDefault();var el=document.getElementById(j.dataset.jump);if(el)el.scrollIntoView({behavior:'smooth'});return;}
+    var f=ev.target.closest('.stf button');
+    if(f){var box=f.parentNode,t=box.nextElementSibling;
+      [].forEach.call(box.querySelectorAll('button'),function(x){x.classList.toggle('on',x===f);});
+      [].forEach.call(t.querySelectorAll('tbody tr'),function(r){r.hidden=f.dataset.f!=='all'&&r.dataset.st!==f.dataset.f;});
+      return;}
     var b=ev.target.closest('.dtab,.mstab');
     if(b){
       var k=b.classList.contains('dtab')?'d':'m', box=b.parentNode.parentNode, id=b.dataset[k];
