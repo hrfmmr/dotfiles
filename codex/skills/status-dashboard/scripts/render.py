@@ -422,11 +422,11 @@ def project_section(L, p, now, stale_h):
                 return f'<a href="{e(r["url"])}" target="_blank" rel="noopener">{e(r.get("id"))}</a>'
             return e(r.get("id"))
         body = "".join(
-            f"<tr><td>{idcell(r)}</td><td>{e(r.get('title'))}</td>"
-            f"<td>{chip(r.get('status')) if r.get('status') in ST else e(r.get('status'))}</td>"
-            f"<td class='sub'>{e(r.get('note'))}</td></tr>"
+            f"<tr><td class='c-id'>{idcell(r)}</td><td class='c-txt'>{e(r.get('title'))}</td>"
+            f"<td class='c-st'>{chip(r.get('status')) if r.get('status') in ST else e(r.get('status'))}</td>"
+            f"<td class='sub c-long'>{e(r.get('note'))}</td></tr>"
             for r in rs)
-        rows_html += (f"<h3>{e(g)}</h3>" if g else "") + f'<table class="rows"><thead><tr><th>id</th><th>題名</th><th>状態</th><th>メモ</th></tr></thead><tbody>{body}</tbody></table>'
+        rows_html += (f"<h3>{e(g)}</h3>" if g else "") + f'<div class="tw"><table class="rows"><thead><tr><th>id</th><th>題名</th><th>状態</th><th>メモ</th></tr></thead><tbody>{body}</tbody></table></div>'
     return f"""<section data-view="p:{e(p['id'])}">
 <div class="crumb">{nav('all', '全体')} › {e(p.get('short') or p['id'])}</div>
 <h2>{e(p['id'])} {e(p.get('title'))}</h2>
@@ -455,11 +455,11 @@ def overview_section(L, projects, now, stale_h, cfg):
         ht = p.get("home_thread") or {}
         at = all_turns(p)
         stale = [it["id"] for it in p["_issues"] if (lambda t: not t or (now - t).total_seconds() / 3600 > stale_h)(seen(it))]
-        rows.append(f"""<tr><td>{nav('p:' + p['id'], '<b>' + e(p['id']) + '</b>')}<div class="sub">{e(p.get('owner'))}</div></td>
-<td><b>{e(p.get('title'))}</b><div class="sub">{e(p.get('goal'))}</div></td>
-<td>{or_missing(cp.get('text'))}<div class="sub">{(e(cp.get('as_of')) + ' 時点') if cp.get('as_of') else ''} {L.thread(ht.get('thread_id'), ht.get('thread_name'), '担当のスレッド')}</div></td>
+        rows.append(f"""<tr><td class="c-id">{nav('p:' + p['id'], '<b>' + e(p['id']) + '</b>')}<div class="sub">{e(p.get('owner'))}</div></td>
+<td class="c-txt"><b>{e(p.get('title'))}</b><div class="sub">{e(p.get('goal'))}</div></td>
+<td class="c-long">{or_missing(cp.get('text'))}<div class="sub">{(e(cp.get('as_of')) + ' 時点') if cp.get('as_of') else ''} {L.thread(ht.get('thread_id'), ht.get('thread_name'), '担当のスレッド')}</div></td>
 <td class="num">{f'<span class="chip wait">{len(at)}</span>' if at else '<span class="sub">なし</span>'}</td>
-<td>{fresh(p, now, stale_h)}{f'<div class="sub">古い issue の欄: {e(", ".join(stale))}</div>' if stale else ''}</td></tr>""")
+<td class="c-date">{fresh(p, now, stale_h)}{f'<div class="sub">古い issue の欄: {e(", ".join(stale))}</div>' if stale else ''}</td></tr>""")
         pt = []
         for it, h in at:
             tid = h.get("thread_id") or (first_thread(it)[0] if it else ht.get("thread_id"))
@@ -470,8 +470,8 @@ def overview_section(L, projects, now, stale_h, cfg):
     nturns = sum(len(all_turns(p)) for p in projects)
     return f"""<section data-view="all">
 <h2>全体</h2>
-<table class="sum"><thead><tr><th>プロジェクト</th><th>目的</th><th>いまの位置</th><th>あなたの番</th><th>欄を書いた日時</th></tr></thead>
-<tbody>{''.join(rows)}</tbody></table>
+<div class="tw"><table class="sum"><thead><tr><th>プロジェクト</th><th>目的</th><th>いまの位置</th><th>あなたの番</th><th>欄を書いた日時</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></div>
 <p class="legend">欄を書いた日時: <span class="chip done">{stale_h} 時間以内</span><span class="chip wait">{stale_h} 時間を過ぎた</span><span class="chip risk">{stale_h * 2} 時間を過ぎた・日時なし</span> 中身は各プロジェクトの担当が書いています。</p>
 <h3>あなたの番 (全プロジェクト、{nturns} 件)</h3><p class="sub">プロジェクトを押すと開きます。</p>{''.join(turns) or "<p class='sub'>なし</p>"}
 </section>"""
