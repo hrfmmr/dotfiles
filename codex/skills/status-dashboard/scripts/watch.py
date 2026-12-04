@@ -9,6 +9,9 @@ lock, it runs render.py and prints one line per rebuild:
 
   rebuilt 2026-11-30 16:40 alpha,beta turns 6 (+1 -0)   <- "your turn" changed: attach
     + alpha/alpha.2: <the added item>                    <- one line per added or removed item
+  rebuilt 2026-11-30 16:45 alpha turns 6 (~1)          <- only reworded: no attach, sum up in the sweep
+    ~ alpha/alpha.2: <the new wording>
+      was: <the old wording>
   rebuilt 2026-11-30 16:52 gamma turns 6              <- no attach needed
   refused 2026-11-30 17:01 <render's message>         <- ask the owner to fix the data
 
@@ -16,7 +19,7 @@ Run it in the background and have the keeper react to each printed line.
 The last seen "your turn" items are kept in ROOT/build/watch-state.json, so a
 restart compares against the state before it, not against an empty list.
 """
-import argparse, json, pathlib, subprocess, sys, time, datetime as dt
+import argparse, difflib, json, pathlib, subprocess, sys, time, datetime as dt
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -44,6 +47,24 @@ def turns(root):
         for it, h in render.all_turns(p):
             out.append(f'{p["id"]}/{it["id"] if it else "-"}: {h.get("what")}')
     return sorted(out)
+
+
+REWORD = 0.6  # an added and a removed item of one issue this alike are one item reworded
+
+
+def split_change(old, new):
+    """Return (added, removed, reworded pairs) between two "your turn" lists."""
+    plus, minus = sorted(set(new) - set(old)), sorted(set(old) - set(new))
+    pairs = []
+    for t in list(plus):
+        key, _, what = t.partition(": ")
+        best = max(((difflib.SequenceMatcher(None, what, m.partition(": ")[2], autojunk=False).ratio(), m)
+                    for m in minus if m.partition(": ")[0] == key), default=(0, None))
+        if best[0] >= REWORD:
+            pairs.append((t, best[1]))
+            plus.remove(t)
+            minus.remove(best[1])
+    return plus, minus, pairs
 
 
 def main():
@@ -79,13 +100,16 @@ def main():
                 else:
                     new = turns(root)
                     old = state.get("turns", [])
-                    plus, minus = len(set(new) - set(old)), len(set(old) - set(new))
-                    delta = f" (+{plus} -{minus})" if plus or minus else ""
+                    plus, minus, pairs = split_change(old, new)
+                    delta = f" (+{len(plus)} -{len(minus)})" if plus or minus else ""
+                    delta += f" (~{len(pairs)})" if pairs else ""
                     print(f"rebuilt {stamp} {','.join(projs) or '-'} turns {len(new)}{delta}", flush=True)
-                    for t in sorted(set(new) - set(old)):
+                    for t in plus:
                         print(f"  + {t}", flush=True)
-                    for t in sorted(set(old) - set(new)):
+                    for t in minus:
                         print(f"  - {t}", flush=True)
+                    for t, was in pairs:
+                        print(f"  ~ {t}\n      was: {was.partition(': ')[2]}", flush=True)
                     state["turns"] = new
                     state_f.parent.mkdir(parents=True, exist_ok=True)
                     state_f.write_text(json.dumps(state, ensure_ascii=False, indent=1))
