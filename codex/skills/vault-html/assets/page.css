@@ -1,0 +1,109 @@
+:root{
+  color-scheme:light;
+  --bg:#f6f6f3;--card:#fff;--fg:#1d1d20;--dim:#66666d;--line:#d8d8de;
+  --acc:#2b66e0;--accbg:#e7effd;--ok:#17784a;--okbg:#e3f5ec;
+  --warn:#8a5a00;--warnbg:#fff3d1;--code:#f0f0ee;
+}
+*{box-sizing:border-box}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:15px/1.8 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;overflow-wrap:break-word}
+a{color:var(--acc)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:var(--code);padding:.05em .35em;border-radius:4px}
+
+.vh-head{padding:4px 0 8px}
+.vh-head h1{font-size:21px;line-height:1.45;margin:0 0 6px}
+.vh-head p{margin:3px 0;color:var(--dim);font-size:13.5px}
+
+/* The document itself never scrolls: only the text column does. position:sticky is not reliable
+   inside HTML Reader's iframe on iPad, so the side menu stays put by not being scrolled at all. */
+.vh-layout{height:100%;max-width:1180px;margin:0 auto;display:flex;gap:22px;padding:0 18px}
+
+/* side menu */
+.vh-toc{flex:0 0 240px;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 0;font-size:13.5px;line-height:1.5}
+.vh-toc>summary{font-weight:700;color:var(--dim);cursor:pointer;padding:4px 0}
+.vh-toc ol{list-style:none;margin:4px 0;padding:0}
+.vh-toc ol ol{margin:0 0 2px;padding-left:12px}
+.vh-toc a{display:block;padding:4px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+.vh-toc a:hover{background:var(--accbg)}
+.vh-toc a.cur{background:var(--accbg);color:var(--acc);font-weight:600}
+
+.vh-main{flex:1 1 0;min-width:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 0 90px}
+.vh-main section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 18px 12px;margin:0 0 14px;scroll-margin-top:12px}
+.vh-main h2{font-size:17.5px;line-height:1.5;margin:10px 0 8px}
+.vh-main h3{font-size:15.5px;line-height:1.5;margin:16px 0 6px;scroll-margin-top:12px}
+.vh-main p{margin:8px 0}
+.vh-main ul,.vh-main ol{margin:8px 0;padding-left:1.4em}
+.vh-main li{margin:3px 0}
+blockquote{margin:8px 0;padding:6px 12px;border-left:4px solid var(--acc);background:var(--accbg);border-radius:0 8px 8px 0}
+
+.vh-summary,.vh-note,.vh-warn{border-radius:10px;padding:2px 14px;margin:10px 0}
+.vh-summary{background:var(--okbg);border-left:4px solid var(--ok)}
+.vh-note{background:var(--accbg);border-left:4px solid var(--acc)}
+.vh-warn{background:var(--warnbg);border-left:4px solid var(--warn)}
+
+.vh-table{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-size:13.5px;line-height:1.6}
+th,td{border:1px solid var(--line);padding:5px 9px;vertical-align:top;text-align:left;min-width:5em}
+th{background:var(--code);font-weight:600}
+td.num,th.num{text-align:right}
+td.num{white-space:nowrap}
+
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:9px 12px;overflow-x:auto;font-size:12.5px;line-height:1.55;margin:8px 0}
+pre code{background:none;padding:0;font-size:1em}
+
+figure{margin:12px 0}
+.vh-main img{max-width:100%;height:auto}
+figcaption{font-size:13px;color:var(--dim)}
+.vh-diagram{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.vh-diagram svg{display:block;margin:0 auto;height:auto}
+/* page styles must not reach mermaid labels, or they clip */
+.vh-diagram svg p{margin:0}
+.vh-diagram svg foreignObject{overflow:visible}
+.vh-diagram svg .nodeLabel,.vh-diagram svg .edgeLabel{line-height:1.5}
+.vh-diagram svg code{background:none;padding:0}
+
+.vh-bars figcaption{margin-bottom:4px}
+.vh-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;font-size:13px;margin:6px 0}
+.vh-bar b{font-variant-numeric:tabular-nums}
+.vh-bar i{grid-column:1/-1;display:block;height:10px;width:var(--w,0%);background:var(--acc);border-radius:5px}
+
+details.vh-fold,details.vh-check{border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:8px 0}
+details.vh-fold>summary,details.vh-check>summary{cursor:pointer;font-weight:600}
+details.vh-check>summary{color:var(--acc)}
+details.vh-check[open]{background:var(--okbg)}
+
+.vh-related li{margin:6px 0}
+
+/* follow-up questions at the end of a section, opened on demand */
+details.vh-qa{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:5px 12px;margin:8px 0}
+details.vh-qa>summary{cursor:pointer;font-weight:600}
+details.vh-qa>summary::before{content:"Q. ";color:var(--acc)}
+.vh-src{font-size:12px;color:var(--dim)}
+
+/* figures with several states: without JavaScript every state is shown with its label */
+.vh-states{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.vh-states>.vh-state{margin:6px 0}
+.vh-states>.vh-state::before{content:attr(data-label);display:block;font-weight:700;font-size:13px}
+.vh-js .vh-states>.vh-state{display:none}
+.vh-js .vh-states>.vh-state.on{display:block}
+.vh-js .vh-states>.vh-state::before{content:none}
+.vh-state p{margin:4px 0;font-size:14px}
+.vh-states{overflow-x:auto}
+.vh-state svg{display:block;margin:0 auto;height:auto}
+.vh-controls{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.vh-controls button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:5px 13px;font:inherit;font-size:13.5px;cursor:pointer}
+.vh-controls button.cur{background:var(--acc);border-color:var(--acc);color:#fff}
+.vh-controls button:disabled{opacity:.4;cursor:default}
+@media print{.vh-js .vh-states>.vh-state{display:block}.vh-controls{display:none}}
+
+@media (max-width:899px){
+  .vh-layout{flex-direction:column;gap:0;padding:0 12px}
+  .vh-toc{flex:0 0 auto;max-height:70%;padding:0;border-bottom:1px solid var(--line)}
+  .vh-toc>summary{padding:8px 4px}
+  .vh-main section{padding:4px 12px 10px}
+}
+@media (min-width:900px){
+  .vh-js .vh-toc>summary{pointer-events:none;list-style:none}
+  .vh-js .vh-toc>summary::-webkit-details-marker{display:none}
+}
+@media print{html,body,.vh-layout{height:auto}.vh-toc{display:none}.vh-layout{display:block}.vh-main{overflow:visible}}

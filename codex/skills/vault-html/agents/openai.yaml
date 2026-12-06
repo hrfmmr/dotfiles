@@ -1,0 +1,3 @@
+interface:
+  display_name: "Vault HTML"
+  short_description: "Write deep dives as vault HTML pages"

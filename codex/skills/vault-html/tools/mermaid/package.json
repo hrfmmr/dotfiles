@@ -1,0 +1,9 @@
+{
+  "name": "vault-html-mermaid",
+  "private": true,
+  "description": "Pinned renderer for the mermaid figures of vault-html. Installed by scripts/setup_mermaid.sh.",
+  "dependencies": {
+    "@mermaid-js/mermaid-cli": "12.2.0",
+    "puppeteer": "25.18.1"
+  }
+}

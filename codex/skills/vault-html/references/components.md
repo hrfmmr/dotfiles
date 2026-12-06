@@ -1,0 +1,233 @@
+# Body components
+
+Write these inside `<main class="vh-main">`. Escape `<`, `>`, `&` in text and code. Add no
+`<style>`, `<script>` (other than a diagram definition), or external resource of your own.
+
+The examples use a made-up cache topic and sample numbers. Replace both.
+
+## Contents
+
+- Sections and side menu
+- Opening summary
+- Text blocks
+- Tables
+- Code
+- Note links
+- Diagrams (mermaid, hand-written SVG)
+- Images
+- Bar charts
+- Figures you can step through
+- Follow-up Q&A, folds, check questions
+- Sources of a claim
+- Related notes
+
+## Sections and side menu
+
+The side menu stays in place because only `<main>` scrolls. Keep the header and every section
+inside it, and do not add `position: sticky` or `fixed` elements.
+
+Every section has a unique `id` and starts with `<h2>`. The side menu is built from them; add an
+`id` to an `<h3>` to list it too. The sections flow as one page, so order them to be read top
+down.
+
+```html
+<section id="miss">
+  <h2>キャッシュに無いときは、何が起きるのか</h2>
+  <p>…</p>
+  <h3 id="miss-cost">そのときの費用</h3>
+</section>
+```
+
+## Opening summary
+
+The first section says the conclusion before the reasons.
+
+```html
+<section id="summary">
+  <h2>30 秒で言うなら</h2>
+  <div class="vh-summary"><p>…</p></div>
+</section>
+```
+
+## Text blocks
+
+`<p>`, `<ul>`, `<ol>`, `<blockquote>`, `<b>`, `<code>`. For a boxed remark:
+
+```html
+<div class="vh-note"><p>前提や補足。</p></div>
+<div class="vh-warn"><p>間違えやすい点、限界。</p></div>
+```
+
+## Tables
+
+Wrap every table so it scrolls on a narrow screen instead of widening the page. Mark numeric
+cells with `class="num"`.
+
+```html
+<div class="vh-table"><table>
+  <tr><th>状況</th><th class="num">応答時間 (例)</th></tr>
+  <tr><td>キャッシュにある</td><td class="num">2 ms</td></tr>
+</table></div>
+```
+
+## Code
+
+```html
+<pre><code>GET /items/1</code></pre>
+```
+
+## Note links
+
+Write the note name; the build fills `href`. The name is the file name without `.md` (keep
+`.html` for another page). `check.py` rejects a name that no file has. Which terms to link, and
+where: step 4 of `SKILL.md`.
+
+```html
+<a class="wl" data-note="<ノート名>">本文に出す語</a>
+<a class="wl" data-note="<ノート名>#<見出し>">その節を指す言い方</a>
+<a class="wl" data-note="<ノート名>#^<ブロックID>">その行を指す言い方</a>
+```
+
+Write the heading as it reads in the note, with `:`, `|`, `^`, `#`, `\`, `%%`, `[[` and `]]`
+replaced by a space. `check.py` compares headings the way Obsidian does and rejects a heading or
+block ID that the note does not have.
+
+## Diagrams
+
+Draw the thing the text is about. When the point is a structure (a tree, a queue, memory, a table
+layout), draw the structure with its contents, before and after the change, and mark what moved.
+A flowchart of the steps does not show where something sits or how full it is.
+
+Use mermaid for flows, sequences and relations. Use a hand-written SVG when positions or fill
+levels carry the meaning.
+
+### Mermaid
+
+The build renders the definition to inline SVG beside it and renders again only when the
+definition changes. The caption says what to read from it.
+
+```html
+<figure class="vh-diagram">
+  <script type="text/x-mermaid">
+flowchart TD
+  A["要求"] --> B["キャッシュを調べる"]
+  </script>
+  <figcaption>図: 要求は、まずキャッシュを通ります。</figcaption>
+</figure>
+```
+
+A wide diagram does not shrink its text below 70% of full size; it scrolls sideways instead.
+Keep at most three or four nodes side by side so that a phone rarely needs to scroll.
+
+### Hand-written SVG
+
+Put the SVG straight into the figure; the build leaves it alone apart from the minimum width.
+Give it a unique id starting with `vh-dg-`, `width="100%"`, a `viewBox` about 480 wide,
+`style="max-width: <viewBox width>px;"`, and `role="img"` with an `aria-label`. Use text of 12px
+or more. A line or arrow must end at the thing it acts on. Say in the text that sample values and
+sizes are illustrative. The same rules hold for SVG inside a step figure.
+
+```html
+<figure class="vh-diagram">
+<svg id="vh-dg-slots" width="100%" viewBox="0 0 480 60" style="max-width: 480px;" role="img" aria-label="4 つの枠のうち 3 つが埋まっている">
+  <rect x="20" y="10" width="60" height="30" fill="#e7effd" stroke="#2b66e0"/>
+</svg>
+<figcaption>図: 何を読み取るか。数と大きさは説明用の例です。</figcaption>
+</figure>
+```
+
+## Images
+
+Name a vault image in `data-file`; the build inlines it so that the page stays one file. The name
+must match exactly one file in the vault.
+
+```html
+<figure><img data-file="<画像ファイル名>.png" alt="何が写っているか"></figure>
+```
+
+## Bar charts
+
+Give each bar its number in `data-value`; the build sets the widths against the largest value of
+the same figure. The label carries the exact number. Add a table when one item has several
+measures or the conditions of the numbers need columns.
+
+```html
+<figure class="vh-bars">
+  <figcaption>応答時間 (例)。短いほうが速い</figcaption>
+  <div class="vh-bar" data-value="2"><span>キャッシュにある</span><b>2 ms</b><i></i></div>
+  <div class="vh-bar" data-value="40"><span>キャッシュに無い</span><b>40 ms</b><i></i></div>
+</figure>
+```
+
+## Figures you can step through
+
+Use one when switching between states is what makes the idea visible: a path lighting up, a
+structure changing one operation at a time, which items a condition hits. Each state is plain HTML
+or SVG written in advance, so pages carry no script of their own. Without JavaScript all states
+show one after another, so each must read on its own: say in it what to look at. SVG ids differ
+between states.
+
+```html
+<figure class="vh-states" data-steps>
+  <div class="vh-state" data-label="要求が来る"><p>…</p></div>
+  <div class="vh-state" data-label="キャッシュに無い"><p>…</p></div>
+  <figcaption>図: 「次へ」で順に追います。</figcaption>
+</figure>
+```
+
+With `data-steps` the reader moves with previous and next; without it, each `data-label` becomes a
+button. No scoring, no saved progress, no free input.
+
+## Follow-up Q&A, folds, check questions
+
+All three are closed until opened. Never fold the reason a conclusion depends on.
+
+A follow-up question sits at the end of the section where it arises:
+
+```html
+<details class="vh-qa">
+  <summary>古い内容が返ることはありませんか。</summary>
+  <p>あります。…</p>
+</details>
+```
+
+A fold holds material a first reading can skip:
+
+```html
+<details class="vh-fold"><summary>設定の全文</summary><pre><code>…</code></pre></details>
+```
+
+A check question asks the reader to derive an answer. It keeps no score and saves nothing:
+
+```html
+<details class="vh-check">
+  <summary>キャッシュを増やすと、必ず速くなりますか?</summary>
+  <p>いいえ。…</p>
+</details>
+```
+
+## Sources of a claim
+
+Label each "why" with where it comes from:
+
+| Label | Basis |
+|---|---|
+| `【実測: <条件か資料>】` | measured or run |
+| `【公式: <資料>】` | a primary source that was read |
+| `【ノート: <ノート名>】` | a vault note, not checked against a primary source; link the name when the place is clear |
+| `【推測】` | inference |
+| `【未確認】` | general knowledge that was not checked |
+
+```html
+<p>…そのため、2 回目の応答が速くなります。<span class="vh-src">【推測】</span></p>
+```
+
+## Related notes
+
+Each line says what is related, why, and how, as one sentence that stands on its own.
+
+```html
+<ul class="vh-related">
+  <li>応答が速くなる理由は <a class="wl" data-note="<ノート名>">…</a> の仕組みが前提で、…</li>
+</ul>
+```
