@@ -16,6 +16,7 @@ The examples use a made-up cache topic and sample numbers. Replace both.
 - Diagrams (mermaid, hand-written SVG)
 - Images
 - Bar charts
+- Comparing options
 - Figures you can step through
 - Follow-up Q&A, folds, check questions
 - Sources of a claim
@@ -40,12 +41,20 @@ down.
 
 ## Opening summary
 
-The first section says the conclusion before the reasons.
+The first section says the conclusion before the reasons, then gives the gist of every later
+section so the reader sees the whole before reading on: one item per section, two or three plain
+sentences with a subject and a verb, each starting with a link to its section. Too compressed reads
+as hard as too long. An option or abbreviation appears with its plain name here too.
 
 ```html
 <section id="summary">
-  <h2>30 秒で言うなら</h2>
-  <div class="vh-summary"><p>…</p></div>
+  <h2>このページの要点</h2>
+  <div class="vh-summary">
+    <p>…(結論)</p>
+    <ul>
+      <li><a href="#miss">キャッシュに無いとき</a>: …。…。</li>
+    </ul>
+  </div>
 </section>
 ```
 
@@ -61,7 +70,9 @@ The first section says the conclusion before the reasons.
 ## Tables
 
 Wrap every table so it scrolls on a narrow screen instead of widening the page. Mark numeric
-cells with `class="num"`.
+cells with `class="num"`. Give a column of sentences `class="txt"` (or `txt long` for long ones) on
+its `th` and `td`, so it keeps a readable width and the table scrolls instead; give id and date
+columns `class="nw"`, which keeps them narrow and on one line.
 
 ```html
 <div class="vh-table"><table>
@@ -97,6 +108,13 @@ block ID that the note does not have.
 Draw the thing the text is about. When the point is a structure (a tree, a queue, memory, a table
 layout), draw the structure with its contents, before and after the change, and mark what moved.
 A flowchart of the steps does not show where something sits or how full it is.
+
+Number every arrow and give it a verb (「① 送る」), and point to the numbers from the text
+(「③〜⑤のあいだ」). The page may grow long for that. Keep a label readable: if shortening it loses
+the meaning, write it out and explain the step under the figure. A branching flowchart starts at
+the event at the top and draws every branch, the one where nothing goes wrong included. Name the
+real parts, not "the service". When colors carry meaning, put the legend right above each figure
+that uses them, with color samples, not once at the top of the page.
 
 Use mermaid for flows, sequences and relations. Use a hand-written SVG when positions or fill
 levels carry the meaning.
@@ -136,6 +154,18 @@ sizes are illustrative. The same rules hold for SVG inside a step figure.
 </figure>
 ```
 
+### Two figures that recur
+
+- **Narrowing down options.** Give each fork a case ID (K1, K1-a, …). Keep the excluded paths:
+  each says "✕ <case ID>" and the practical reason it drops out (a spec, a rule, cost, work),
+  never just "NG". Use fixed colors for excluded / chosen / still to handle / fork, with the
+  legend above, and a table under the figure: case ID, result, reason, and a link to where the
+  reason comes from.
+- **How facts were established over time.** Do not only list events. In each time box, write one
+  line per aspect being checked (purpose, record, contents, location, …), the same aspects in the
+  same order in every box, short enough not to break inside a word. Explain it under the figure
+  aspect by aspect.
+
 ## Images
 
 Name a vault image in `data-file`; the build inlines it so that the page stays one file. The name
@@ -158,6 +188,12 @@ measures or the conditions of the numbers need columns.
   <div class="vh-bar" data-value="40"><span>キャッシュに無い</span><b>40 ms</b><i></i></div>
 </figure>
 ```
+
+## Comparing options
+
+Compare by axis in a table, and also list each option's strengths and weaknesses as bullets in a
+two-column table right after that option's figure: readers look option by option as well as axis
+by axis. Mark your own reading 【推測】.
 
 ## Figures you can step through
 
@@ -219,8 +255,13 @@ Label each "why" with where it comes from:
 | `【未確認】` | general knowledge that was not checked |
 
 ```html
-<p>…そのため、2 回目の応答が速くなります。<span class="vh-src">【推測】</span></p>
+<p>…そのため、2回目の応答が速くなります。<span class="vh-src">【推測】</span></p>
 ```
+
+Wherever the page quotes, summarizes, or names an outside document or one of its sections, link
+the original right there, every time, table cells included, even when an earlier section linked
+it. Never cite an item of another page or note by its number alone ("as in D-12"): link it and
+say in a few words what it is.
 
 ## Related notes
 

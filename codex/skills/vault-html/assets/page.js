@@ -46,6 +46,7 @@
     // HTML Reader loads the page as srcdoc with a base href, so scroll by hand
     ev.preventDefault();
     if (toc && narrow.matches) toc.open = false;
+    for (var d = target.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
     target.scrollIntoView();
   });
 

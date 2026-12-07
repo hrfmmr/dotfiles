@@ -76,12 +76,27 @@ Run the scripts from this skill's directory. `$V` is the vault root (the folder 
    - Where a reader may stop and ask, add a question and answer at the end of the section, collapsed
      until opened.
      Do not stage a teacher-and-student dialogue.
+   - Give every section, and every point inside a long section, a figure that shows it; a section
+     made only of a table or only of text reads poorly. When the reader asks for "a diagram"
+     (図解で), a bar, a table, or a row of colored cells is not enough: draw a numbered flow per
+     unit (per option, per project, per case) and point to its numbers from the text.
+   - Find the hidden premises: what a figure relies on that the reader may not know (a record's
+     states, how a check works). Explain each one with a small figure before the figure that relies
+     on it. To find them, have an agent that has not seen your reasoning read the draft as someone
+     who never read the sources. When one section has a hidden premise, check every section of the
+     same kind.
+   - Explain a specialist operation where it appears, in one sentence of where, what is put there,
+     and what changes ("putting the child zone's NS records in the parent zone makes the child zone
+     answer for the child domain"), and put the parts it touches in one figure. Mark a name that is
+     not decided yet as an example (例).
    - No appendix that re-hosts a source note. What the explanation needs goes into its section;
      the rest stays out of the page. Keep source URLs in a short last section.
 2. **Create.**
    `python3 scripts/build.py new --vault "$V" --name "<file name without .html>" --title "<title>" --entry "<entry note>" --bd "<issue id>"`
 3. **Write the body** inside `<main class="vh-main">`, after its header, with the components in
-   `references/components.md`. Write the prose with `$reader-first`. Never edit between
+   `references/components.md`. Write the prose with `$reader-first`. Put no half-width space between
+   Japanese and letters or digits, or around parentheses (`6つ`, `SBOM(部品表)`); keep the spaces
+   between letters and digits (`2 ms`) and around link text. Never edit between
    `<!-- vh:… -->` markers; the build owns those blocks.
 4. **Connect it to the note network.** Required. Link the important terms in the body to vault
    notes, as a wiki does.
@@ -131,7 +146,8 @@ Run the scripts from this skill's directory. `$V` is the vault root (the folder 
 8. **Look.** `node scripts/browser_check.mjs "<page>" --out <scratch dir>` loads the page in
    headless Chrome at phone, tablet, and desktop widths. Its pictures show every state of the step
    figures and every answer opened, in parts. Open them and read them: lines that point at the
-   wrong thing, clipped labels, and broken tables do not show up as errors.
+   wrong thing, clipped labels, and broken tables do not show up as errors. Check every table for
+   sentence columns squeezed to a few characters a line, not only the one someone pointed at.
 9. **Verify the content.** Compare every number and claim with its source. Where a source note is
    wrong or leaves something out that the reader needs, check a primary source, write what is
    right, and report the difference. Say in the page what is an illustrative example, what is
@@ -149,6 +165,15 @@ Run the scripts from this skill's directory. `$V` is the vault root (the folder 
 Edit the body only, then run steps 6 to 8 again. New or moved text goes through step 4; a link
 that carries the explanation also gets its line in the entry note. When the conclusion or the key
 numbers change, change the entry note in the same pass: they live in both places.
+
+When a premise changes (a decision, a newer source), fix the whole page, not only the place
+pointed at. Search the page for the old wording, and check that every "now" and "current" still
+means the current state. Rewrite what describes the current state, with the date it became true;
+do not call the current state by an old date's name. Keep the history: move sections written on
+the old premise into a closed fold at the end of their section, its summary saying which date they
+belong to and why they are closed. When the premise change removes or reshapes whole questions,
+re-cut the sections first instead of adding notes to the old ones. Afterwards search again, and
+report what you left and why.
 
 To change the look, edit `assets/`, raise `VERSION` in `scripts/build.py`, and run `apply` on the
 pages to bring up to date, naming each one. Name only your own pages and the ones the person asks

@@ -22,7 +22,7 @@ import tempfile
 import urllib.parse
 from pathlib import Path
 
-VERSION = "8"
+VERSION = "9"
 # a wide diagram scrolls sideways rather than shrink its text below this share of full size
 MIN_DIAGRAM_SCALE = 0.64  # 480 wide then fits inside a step figure on a 390px phone
 SKILL = Path(__file__).resolve().parent.parent
