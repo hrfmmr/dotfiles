@@ -11,8 +11,13 @@ You own the content of your project's section because you hold its context. The 
 6. Keep `human_turn` exact: add what the human must do or decide with the thread where they answer; remove it once done.
 7. Link threads by id (`thread_id`), never by localhost URL.
 8. Draw diagrams with numbered arrows (①②③…) and point at the numbers from captions. In milestone steps, draw what the step adds as `new`; leave later parts out.
-9. Mark guesses `confidence: inferred` and say what is unverified in `unverified`.
-10. Leave out account IDs, ARNs, IP ranges, secrets and webhook URLs. The renderer refuses such data and names your file.
-11. You need not tell the keeper: it watches `ROOT/data/` and rebuilds after your files settle. Message the keeper only when you want it to look at something (a schema question, a refused file).
+9. Write prose from the gist down, never as one long paragraph:
+   - `current_position`: a `summary` of one or two sentences (where it stands now, what comes next), then `points`.
+   - Group points by topic, not by date. Make each bullet a claim that stands alone; put its reasons or numbers in `sub` and its history in `detail`. Stop at three levels.
+   - Keep any one string under 160 characters; split longer ones into bullets. Put dated history in `detail` or the phases, not in the position.
+   - Fix what `build/prose-lint.json` lists under your project.
+10. Mark guesses `confidence: inferred` and say what is unverified in `unverified`.
+11. Leave out account IDs, ARNs, IP ranges, secrets and webhook URLs. The renderer refuses such data and names your file.
+12. You need not tell the keeper: it watches `ROOT/data/` and rebuilds after your files settle. Message the keeper only when you want it to look at something (a schema question, a refused file).
 
 Schema: `schema.md`. Check your files with `python3 -I <skill>/scripts/render.py ROOT --no-snapshot --out /tmp/check.html`.

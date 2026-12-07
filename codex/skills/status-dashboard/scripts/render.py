@@ -182,6 +182,81 @@ def lst(xs):
     return "".join(f"<li>{e(x if isinstance(x, str) else json.dumps(x, ensure_ascii=False))}</li>" for x in xs or []) or "<li class='sub'>なし</li>"
 
 
+LONG = 160  # characters: a longer prose string is listed in build/prose-lint.json for its owner to break up
+
+
+def prose(v):
+    """Owner prose. A string is one paragraph; a list is bullets. A bullet is a string or
+    {"text": "a claim that stands alone", "sub": [bullets], "detail": prose opened on demand}."""
+    if v in (None, "", []):
+        return ""
+    if isinstance(v, str):
+        return f"<p>{e(v)}</p>"
+    if isinstance(v, dict):
+        v = [v]
+    items = []
+    for x in v:
+        if isinstance(x, dict):
+            det = f'<details class="pd"><summary>詳しく</summary>{prose(x["detail"])}</details>' if x.get("detail") else ""
+            items.append(f"<li>{e(x.get('text'))}{prose(x.get('sub'))}{det}</li>")
+        else:
+            items.append(f"<li>{e(x)}</li>")
+    return f'<ul class="pl">{"".join(items)}</ul>'
+
+
+def inline(v):
+    """A short field that sits after a label: a string stays inline, a list becomes bullets."""
+    return e(v) if isinstance(v, str) or v is None else prose(v)
+
+
+def position(cp, compact=False):
+    """current_position: the summary first, then the points. compact (tables) folds the points."""
+    s, pts = cp.get("summary"), cp.get("points")
+    if not (s or pts):
+        t = cp.get("text") or ""
+        if len(t) <= LONG:
+            return prose(t)  # the older one-string form
+        # A long older string: show its first sentence, then the rest one sentence per bullet,
+        # until the owner splits it into summary and points.
+        sent = [x for x in re.split(r"(?<=。)", t) if x.strip()]
+        s, pts = sent[0], sent[1:]
+    head = f'<p class="lead">{e(s)}</p>' if s else ""
+    if not pts:
+        return head
+    n = len(pts) if isinstance(pts, list) else 1
+    return head + (f'<details class="pd"><summary>詳しく ({n})</summary>{prose(pts)}</details>' if compact else prose(pts))
+
+
+SKIP_LINT = {"url", "path", "thread_id", "thread_name", "diagram", "key", "id", "home_thread", "source", "docs", "links", "sources", "q", "options", "label", "name"}
+
+
+def prose_lint(projects):
+    """Where owners wrote long unbroken prose, per project, so the keeper can ask them to restructure."""
+    def walk(v, where, out):
+        if isinstance(v, str):
+            if len(v) > LONG:
+                out.append({"where": where, "chars": len(v)})
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                walk(x, f"{where}[{i}]", out)
+        elif isinstance(v, dict):
+            for k, x in v.items():
+                if k not in SKIP_LINT and not k.startswith("_"):
+                    walk(x, f"{where}.{k}" if where else k, out)
+    res = {}
+    for p in projects:
+        out = []
+        for o, pre in [(p, "")] + [(it, it["id"]) for it in p.get("_issues", [])]:
+            cp = o.get("current_position") or {}
+            if len(cp.get("text") or "") > LONG and not (cp.get("summary") or cp.get("points")):
+                out.append({"where": f"{pre + '.' if pre else ''}current_position", "chars": len(cp["text"]), "why": "summary と points に分けていない"})
+            walk({k: x for k, x in o.items() if k not in ("_issues", "current_position")}, pre, out)
+            walk({k: x for k, x in cp.items() if k != "text"}, f"{pre + '.' if pre else ''}current_position", out)
+        if out:
+            res[p["id"]] = out
+    return res
+
+
 def src_bar(o):
     s = o.get("source") or o.get("notion_source")
     if not s:
@@ -210,7 +285,7 @@ def cc_items(xs):
     out = []
     for x in xs or []:
         if isinstance(x, dict):
-            out.append(f"<li>{('<b>' + e(x['label']) + '</b>: ') if x.get('label') else ''}{e(x.get('text'))}</li>")
+            out.append(f"<li>{('<b>' + e(x['label']) + '</b>: ') if x.get('label') else ''}{inline(x.get('text'))}</li>")
         else:
             out.append(f"<li>{e(x)}</li>")
     return "".join(out) or "<li class='sub'>なし</li>"
@@ -290,7 +365,7 @@ def arch_section(D, p, it):
     vid = re.sub(r"[^\w-]", "-", iview(p, it))
     head = "".join(
         f'<div class="archrow"><div class="sh"><span class="chip {e(cls)}">{e(lab)}</span></div>'
-        f'<p class="archcap">{e(cap)}</p>{D.svg(p, name)}</div>'
+        f'<div class="archcap">{inline(cap)}</div>{D.svg(p, name)}</div>'
         for lab, name, cls, cap in arch_rows(a, "head"))
     steps = arch_rows(a, "steps")
     out = f'<h3>構成図: 従来 / 現状 / 目指す形</h3>{ARROW_NOTE}{head}' if head else ""
@@ -298,7 +373,7 @@ def arch_section(D, p, it):
         tabs = "".join(f'<button class="mstab{" on" if i == 0 else ""}" data-m="{vid}-{i}">{e(lab)}</button>'
                        for i, (lab, _, _, _) in enumerate(steps))
         panes = "".join(f'<div class="mspane{" on" if i == 0 else ""}" data-m="{vid}-{i}">'
-                        f'<p class="archcap"><b>{e(lab)}</b>: {e(cap)}</p>{D.svg(p, name)}</div>'
+                        f'<div class="archcap"><b>{e(lab)}</b>: {inline(cap)}</div>{D.svg(p, name)}</div>'
                         for i, (lab, name, _, cap) in enumerate(steps))
         out += ('<h3>マイルストーンごとの構成図の差分</h3>'
                 '<p class="sub">ボタンで段階を切り替えます。紫の破線が、その段階で新しく足すものです。</p>'
@@ -327,8 +402,8 @@ def decisions_section(L, D, p, it):
             f'<div class="dq"><b>論点</b>: {e(d.get("q"))}</div>'
             f'<div class="dopts"><b>案</b><ul>{opts}</ul></div>'
             f'<div class="ddec{" undec" if undecided else ""}"><span class="who {bycls}">{e(d.get("by"))} · {e(d.get("date"))}</span>'
-            f'<b>決定</b>: {e(d.get("decision"))}</div>'
-            f'<div class="dwhy"><b>経緯</b>: {e(d.get("why"))}</div>'
+            f'<b>決定</b>: {inline(d.get("decision"))}</div>'
+            f'<div class="dwhy"><b>経緯</b>: {inline(d.get("why"))}</div>'
             f'{f"<div class=dnote>{tl}</div>" if tl else ""}{dia}</div>')
     return ('<h3>論点と決定</h3>'
             '<p class="sub">左のボタンで論点を切り替えます。<span class="who by-h">緑</span> は human の決定、'
@@ -351,11 +426,11 @@ def issue_section(L, D, p, it, now, stale_h):
         ptl = ""
         if ph.get("status") in ("waiting", "in_progress"):
             ptl = L.thread(ph.get("thread_id") or tid, label="ここで答える")
-        det = f'<details class="phd"><summary>詳しい中身と経緯</summary><p>{e(ph["detail"])}</p></details>' if ph.get("detail") else ""
+        det = f'<details class="phd"><summary>詳しい中身と経緯</summary>{prose(ph["detail"])}</details>' if ph.get("detail") else ""
         phases.append(
             f'<li class="ph p-{cls}"><div class="phh">{chip(ph.get("status"))}<b>{e(ph.get("name"))}</b> '
             f'<span class="sub">{e(ph.get("date") or "")}{" · 推測" if ph.get("confidence") == "inferred" else ""}</span> {ptl}</div>'
-            f'<div class="phw">{e(ph.get("what"))}</div>{det}</li>')
+            f'<div class="phw">{inline(ph.get("what"))}</div>{det}</li>')
     nxt = "".join(f"<li><b>{e(n.get('who'))}</b>: {e(n.get('what'))}</li>" for n in it.get("next_action", [])) or "<li class='sub'>なし</li>"
     conf = " · 推測" if cp.get("confidence") == "inferred" else ""
     return f"""<section data-view="{e(iview(p, it))}">
@@ -367,9 +442,9 @@ def issue_section(L, D, p, it, now, stale_h):
 {links_bar(it)}
 {docs_bar(it)}
 {tbar}
-<p><b>ゴール</b>: {e(it.get('goal'))}</p>
+<p><b>ゴール</b>: {inline(it.get('goal'))}</p>
 {arch_section(D, p, it)}
-<div class="now"><b>いまの位置</b> <span class="sub">({e(cp.get('as_of'))}{conf})</span> {L.thread(tid, tname, '担当のスレッド')}<br>{e(cp.get('text'))}</div>
+<div class="now"><b>いまの位置</b> <span class="sub">({e(cp.get('as_of'))}{conf})</span> {L.thread(tid, tname, '担当のスレッド')}{position(cp)}</div>
 <div class="two"><div class="card"><h3>あなたの番</h3><ul>{turns_html(L, it.get('human_turn', []), tid)}</ul></div>
 <div class="card"><h3>次の一手</h3><ul>{nxt}</ul></div></div>
 <h3>マイルストーン</h3><ol class="phs">{''.join(phases) or "<li class='sub'>なし</li>"}</ol>
@@ -416,7 +491,7 @@ def project_section(L, p, now, stale_h):
         n = len(it.get("human_turn", []))
         rows.append(f"""<tr data-st="{issue_state(it)}"><td class="c-id">{nav(iview(p, it), '<b>' + e(it['id']) + '</b>')}<div class="sub">{e(it.get('owner'))}</div></td>
 <td class="c-txt">{e(it.get('title'))}</td><td class="pcol">{progress(it.get('phases', []))}</td>
-<td class="c-long">{e(icp.get('text'))}<div class="sub">{e(icp.get('as_of'))} 時点 {L.thread(tid, tname, '担当のスレッド')}</div></td>
+<td class="c-long">{position(icp, True)}<div class="sub">{e(icp.get('as_of'))} 時点 {L.thread(tid, tname, '担当のスレッド')}</div></td>
 <td class="num">{f'<span class="chip wait">{n}</span>' if n else '<span class="sub">なし</span>'}</td><td class="c-date">{fresh(it, now, stale_h)}</td></tr>""")
     nst = {k: sum(1 for it in p["_issues"] if issue_state(it) == k) for k in ("todo", "open", "done")}
     filt = ('<div class="stf" role="group" aria-label="状態で絞る">'
@@ -445,7 +520,7 @@ def project_section(L, p, now, stale_h):
         body = "".join(
             f"<tr><td class='c-id'>{idcell(r)}</td><td class='c-txt'>{e(r.get('title'))}</td>"
             f"<td class='c-st'>{chip(r.get('status')) if r.get('status') in ST else e(r.get('status'))}</td>"
-            f"<td class='sub c-long'>{e(r.get('note'))}</td></tr>"
+            f"<td class='sub c-long'>{inline(r.get('note'))}</td></tr>"
             for r in rs)
         rows_html += (f"<h3>{e(g)}</h3>" if g else "") + f'<div class="tw"><table class="rows"><thead><tr><th>id</th><th>題名</th><th>状態</th><th>メモ</th></tr></thead><tbody>{body}</tbody></table></div>'
     return f"""<section data-view="p:{e(p['id'])}">
@@ -456,7 +531,7 @@ def project_section(L, p, now, stale_h):
 <div class="threadbar">担当のスレッド: {L.thread(ht.get('thread_id'), ht.get('thread_name')) or '<span class="chip risk">なし</span>'}</div>
 {docs_bar(p)}
 <p><b>ゴール</b>: {or_missing(p.get('goal'))}</p>
-<div class="now"><b>いまの位置</b> <span class="sub">{('(' + e(cp.get('as_of')) + ')') if cp.get('as_of') else ''}</span><br>{or_missing(cp.get('text'))}</div>
+<div class="now"><b>いまの位置</b> <span class="sub">{('(' + e(cp.get('as_of')) + ')') if cp.get('as_of') else ''}</span>{position(cp) or MISSING}</div>
 {('<h3>issue の一覧</h3>' + table) if table else ''}
 <div class="two"><div class="card"><h3>あなたの番 ({len(turns)})</h3><ul>{''.join(turns) or "<li class='sub'>なし</li>"}</ul></div>
 <div class="card"><h3>次の一手</h3><ul>{nxt or "<li class='sub'>なし</li>"}</ul>{f'<h3>日程</h3><ul>{kd}</ul>' if kd else ''}</div></div>
@@ -478,7 +553,7 @@ def overview_section(L, projects, now, stale_h, cfg):
         stale = [it["id"] for it in p["_issues"] if (lambda t: not t or (now - t).total_seconds() / 3600 > stale_h)(seen(it))]
         rows.append(f"""<tr><td class="c-id">{nav('p:' + p['id'], '<b>' + e(p['id']) + '</b>')}<div class="sub">{e(p.get('owner'))}</div></td>
 <td class="c-txt"><b>{e(p.get('title'))}</b><div class="sub">{e(p.get('goal'))}</div></td>
-<td class="c-long">{or_missing(cp.get('text'))}<div class="sub">{(e(cp.get('as_of')) + ' 時点') if cp.get('as_of') else ''} {L.thread(ht.get('thread_id'), ht.get('thread_name'), '担当のスレッド')}</div></td>
+<td class="c-long">{position(cp, True) or MISSING}<div class="sub">{(e(cp.get('as_of')) + ' 時点') if cp.get('as_of') else ''} {L.thread(ht.get('thread_id'), ht.get('thread_name'), '担当のスレッド')}</div></td>
 <td class="num">{f'<span class="chip wait">{len(at)}</span>' if at else '<span class="sub">なし</span>'}</td>
 <td class="c-date">{fresh(p, now, stale_h)}{f'<div class="sub">古い issue の欄: {e(", ".join(stale))}</div>' if stale else ''}</td></tr>""")
         pt = []
@@ -515,8 +590,9 @@ def text_of(x):
 def diff_items(old, new):
     """Return a list of (label, before, after) for the fields a reader cares about."""
     out = []
-    if text_of((old.get("current_position") or {}).get("text")) != text_of((new.get("current_position") or {}).get("text")):
-        out.append(("いまの位置", (old.get("current_position") or {}).get("text"), (new.get("current_position") or {}).get("text")))
+    pos = lambda o: {k: v for k, v in (o.get("current_position") or {}).items() if k not in ("as_of", "confidence")}
+    if text_of(pos(old)) != text_of(pos(new)):
+        out.append(("いまの位置", pos(old), pos(new)))
     op = {ph.get("name"): ph for ph in old.get("phases", [])}
     for ph in new.get("phases", []):
         o = op.get(ph.get("name"))
@@ -602,8 +678,8 @@ def diff_block(L, old, new, view, title, tid):
         body += '<div class="dl"><b>あなたの番 (増えた)</b><ul>' + "".join(
             f'<li>{e(h.get("what"))} {L.thread(h.get("thread_id") or tid, label="答える場所")}</li>' for h in added) + '</ul></div>'
     if pos:
-        body += (f'<details class="dl"><summary>いまの位置 (今の中身)</summary><p>{e(pos[2])}</p>'
-                 f'<details><summary>前の中身</summary><p class="was">{e(pos[1])}</p></details></details>')
+        body += (f'<details class="dl"><summary>いまの位置 (今の中身)</summary>{position(pos[2])}'
+                 f'<details><summary>前の中身</summary><div class="was">{position(pos[1])}</div></details></details>')
     if gone:
         body += '<details class="dl"><summary>済んだ・消えたあなたの番</summary><ul>' + "".join(f'<li class="was">{e(w)}</li>' for w in gone) + '</ul></details>'
     if rest:
@@ -633,7 +709,7 @@ def digest_section(L, projects, prev, digest):
     if not digest:
         return ""
     byid = {p["id"]: p for p in projects}
-    out = [f'<div class="dg-over">' + "".join(f"<p>{e(s)}</p>" for s in digest.get("overview", [])) + '</div>']
+    out = [f'<div class="dg-over">' + "".join(prose(s) for s in digest.get("overview", [])) + '</div>']
     for dp in digest.get("projects", []):
         p = byid.get(dp.get("id"))
         if not p:
@@ -644,13 +720,13 @@ def digest_section(L, projects, prev, digest):
         for di in dp.get("issues", []):
             it = next((x for x in p["_issues"] if x["id"] == di.get("id")), None)
             if it is None:
-                rows.append(f'<li><p>{e(di.get("text"))}</p></li>')
+                rows.append(f'<li>{prose(di.get("text"))}</li>')
                 continue
             oi = po.get("issues", {}).get(it["id"]) if po else None
             tid = first_thread(it)[0] or ptid
             rows.append(f'<li><div class="dg-ih">{nav(iview(p, it), "<b>" + e(it["id"]) + "</b> " + e(it.get("short") or it.get("title") or ""))} '
-                        f'{progress_bar(oi, it)} {L.thread(tid, label="担当のスレッド") if tid else ""}</div><p>{e(di.get("text"))}</p></li>')
-        nxt = f'<p class="dg-next"><b>次</b>: {e(dp["next"])}</p>' if dp.get("next") else ""
+                        f'{progress_bar(oi, it)} {L.thread(tid, label="担当のスレッド") if tid else ""}</div>{prose(di.get("text"))}</li>')
+        nxt = f'<div class="dg-next"><b>次</b>: {inline(dp["next"])}</div>' if dp.get("next") else ""
         fig = ""
         f = digest.get("_dir") / f'{p["id"]}.svg' if digest.get("_dir") else None
         if f and f.exists():
@@ -659,7 +735,7 @@ def digest_section(L, projects, prev, digest):
             if m:  # every figure gets its own id, so styles and markers never point at another figure
                 svg = svg.replace(m.group(1), re.sub(r"[^\w-]", "-", f'dg-{p["id"]}'))
             fig = f'<div class="dg-fig">{svg}</div>'
-        story = f'<p>{e(dp["story"])}</p>' if dp.get("story") else ""
+        story = prose(dp.get("story"))
         out.append(f'<div class="card dg"><h3>{nav("p:" + p["id"], e(p["id"]))} <span class="dg-hl">{e(dp.get("headline"))}</span> '
                    f'{L.thread(ptid, label="プロジェクトのスレッド") if ptid else ""}</h3>{story}'
                    f'{fig}{"<ul class=dg-is>" + "".join(rows) + "</ul>" if rows else ""}{nxt}</div>')
@@ -778,7 +854,8 @@ details.tgrp ul{margin:4px 0;padding-left:20px}
 .card.dg h3{margin:4px 0 6px}
 .dg-hl{font-weight:600;color:var(--fg)}
 ul.dg-is{list-style:none;padding-left:0;margin:6px 0}
-ul.dg-is li{border-top:1px solid var(--line);padding:6px 0}
+ul.dg-is>li{border-top:1px solid var(--line);padding:6px 0}
+ul.dg-is ul.pl{padding-left:18px}
 ul.dg-is p{margin:4px 0}
 .dg-ih{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .pbar{display:inline-flex;gap:2px;vertical-align:middle}
@@ -786,6 +863,13 @@ ul.dg-is p{margin:4px 0}
 .pbar i.done{background:var(--done)}.pbar i.prog{background:var(--prog)}.pbar i.wait{background:var(--wait)}.pbar i.todo{background:var(--todo-bg);border:1px solid var(--line)}
 .pbar i.mv{outline:2.5px solid var(--fg);outline-offset:1px}
 .dg-next{margin:6px 0 2px}
+.now p,td p{margin:4px 0}
+p.lead{margin:4px 0;font-weight:600}
+ul.pl{margin:4px 0;padding-left:20px}
+ul.pl ul.pl{margin:2px 0}
+ul.pl li{margin:2px 0}
+details.pd{margin:2px 0;font-size:.95em}
+details.pd>summary{cursor:pointer;color:var(--muted)}
 details.dg-mech{margin-top:16px}
 .dg-fig{margin:8px 0;padding:8px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow-x:auto;text-align:center}
 .dg-fig svg{max-width:100%;height:auto}
@@ -882,9 +966,11 @@ def main():
     if not a.no_snapshot:
         snapdir.mkdir(parents=True, exist_ok=True)
         (snapdir / f"{today}.json").write_text(json.dumps(snapshot(projects), ensure_ascii=False, default=str))
+    lint = prose_lint(projects)
+    (root / "build" / "prose-lint.json").write_text(json.dumps(lint, ensure_ascii=False, indent=1))
     n_issues = sum(len(p["_issues"]) for p in projects)
     n_turns = sum(len(all_turns(p)) for p in projects)
-    print(f"{target} ({len(out) // 1024} KB, {len(projects)} projects, {n_issues} issues, {n_turns} turns, diff base: {base.stem if base else 'none'})")
+    print(f"{target} ({len(out) // 1024} KB, {len(projects)} projects, {n_issues} issues, {n_turns} turns, diff base: {base.stem if base else 'none'}, long prose: {sum(len(v) for v in lint.values())})")
 
 
 if __name__ == "__main__":

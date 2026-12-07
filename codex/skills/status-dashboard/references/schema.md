@@ -19,7 +19,8 @@ Status words used by `phases[].status` and `rows[].status`: `done`, `in_progress
   "owner": "owner agent", "owner_state": "active | paused | ...",
   "home_thread": {"thread_id": "msg_...", "thread_name": "...", "project": "..."},
   "source": {"ref": "ticket id and title", "url": "https://..."},
-  "current_position": {"as_of": "YYYY-MM-DD HH:MM", "text": "2-4 sentences", "confidence": "confirmed|inferred"},
+  "current_position": {"as_of": "YYYY-MM-DD HH:MM", "summary": "1-2 sentences: where it stands and what comes next",
+                       "points": ["bullets, see Prose below"], "confidence": "confirmed|inferred"},
   "human_turn": [{"what": "...", "key": "question or ledger key", "since": "YYYY-MM-DD", "thread_id": "where to answer"}],
   "next_action": [{"who": "...", "what": "..."}],
   "key_dates": [{"label": "...", "date": "..."}],
@@ -81,3 +82,12 @@ Create `data/<project>/.writing` before rewriting several files and delete it wh
 ## dashboard.json
 
 See `assets/dashboard.example.json`. Keys: `title`, `subtitle`, `projects` (order), `github_owner`, `default_repo` (for bare `#1234`), `stale_hours`, `forbid_patterns` (regexes checked against every data file), `inbox_state` (file holding the review tool's current `port`; `PLANNOTATOR_PORT` overrides).
+
+## Prose
+
+The page shows the overview first and the detail on demand, so write every free-text field from the gist down.
+
+- `current_position` takes `summary` (one or two sentences a reader can stop after: where it stands now and what comes next) and `points` (bullets). The overview and issue tables show the summary and fold the points. The older single `text` still renders, but a long one is cut into one sentence per bullet and listed in `build/prose-lint.json`.
+- Any prose field (`goal`, `phases[].what` and `detail`, `decisions[].decision` and `why`, `cross_cutting[].text`, `rows[].note`, `arch` captions, `notes`) may be a string or a list of bullets.
+- A bullet is a string or `{"text": "...", "sub": [bullets], "detail": "prose opened on demand"}`.
+- After each render, `build/prose-lint.json` lists, per project, every prose string longer than 160 characters and every long `text` not yet split into summary and points.
