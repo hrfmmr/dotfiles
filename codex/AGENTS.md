@@ -61,7 +61,7 @@ Every PR an agent opens follows these steps in order, whatever its size, unless 
 3. Fix the findings, push, and reply on each review thread with the fix commit or the reason for not fixing. Then resolve each agent-review thread yourself (the PR author resolves; the reviewer's re-review reopens or re-raises what is not settled). Never resolve a human reviewer's thread or a thread held for a human decision.
 4. Repeat 2 and 3 until the review has no MUST_FIX and no unresolved agent-review thread. That is convergence.
 5. Present the converged head with `$pre-review`, so the human reviews the diff once, after the agent review has stopped changing it. Go on only after the gate's `decision` is `approved`. When the human's comments lead to fixes, have the agent reviewer re-review only those fixes, then present again in a new session; the human then reads only what changed.
-6. Mark it ready for review, then ask the team for review. Merge stays with the human.
+6. Mark it ready for review, then ask the team for review. Then watch it with `$join --pr <N> --watch` until it is merged or closed, and answer the team's review threads as in step 3 (never resolve a human reviewer's thread). Merge stays with the human.
 
 ## Issue Tracking
 
