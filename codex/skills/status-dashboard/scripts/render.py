@@ -442,7 +442,7 @@ def issue_section(L, D, p, it, now, stale_h):
 {links_bar(it)}
 {docs_bar(it)}
 {tbar}
-<p><b>ゴール</b>: {inline(it.get('goal'))}</p>
+<div class="goal"><b>ゴール</b>: {inline(it.get('goal'))}</div>
 {arch_section(D, p, it)}
 <div class="now"><b>いまの位置</b> <span class="sub">({e(cp.get('as_of'))}{conf})</span> {L.thread(tid, tname, '担当のスレッド')}{position(cp)}</div>
 <div class="two"><div class="card"><h3>あなたの番</h3><ul>{turns_html(L, it.get('human_turn', []), tid)}</ul></div>
@@ -530,7 +530,7 @@ def project_section(L, p, now, stale_h):
 <p class="sub">担当: {e(p.get('owner'))}{(' (' + e(p.get('owner_state')) + ')') if p.get('owner_state') else ''} · この欄を最後に書いた日時: {fresh(p, now, stale_h)}</p>
 <div class="threadbar">担当のスレッド: {L.thread(ht.get('thread_id'), ht.get('thread_name')) or '<span class="chip risk">なし</span>'}</div>
 {docs_bar(p)}
-<p><b>ゴール</b>: {or_missing(p.get('goal'))}</p>
+<div class="goal"><b>ゴール</b>: {inline(p.get('goal')) or MISSING}</div>
 <div class="now"><b>いまの位置</b> <span class="sub">{('(' + e(cp.get('as_of')) + ')') if cp.get('as_of') else ''}</span>{position(cp) or MISSING}</div>
 {('<h3>issue の一覧</h3>' + table) if table else ''}
 <div class="two"><div class="card"><h3>あなたの番 ({len(turns)})</h3><ul>{''.join(turns) or "<li class='sub'>なし</li>"}</ul></div>
@@ -552,7 +552,7 @@ def overview_section(L, projects, now, stale_h, cfg):
         at = all_turns(p)
         stale = [it["id"] for it in p["_issues"] if (lambda t: not t or (now - t).total_seconds() / 3600 > stale_h)(seen(it))]
         rows.append(f"""<tr><td class="c-id">{nav('p:' + p['id'], '<b>' + e(p['id']) + '</b>')}<div class="sub">{e(p.get('owner'))}</div></td>
-<td class="c-txt"><b>{e(p.get('title'))}</b><div class="sub">{e(p.get('goal'))}</div></td>
+<td class="c-txt"><b>{e(p.get('title'))}</b><div class="sub">{inline(p.get('goal'))}</div></td>
 <td class="c-long">{position(cp, True) or MISSING}<div class="sub">{(e(cp.get('as_of')) + ' 時点') if cp.get('as_of') else ''} {L.thread(ht.get('thread_id'), ht.get('thread_name'), '担当のスレッド')}</div></td>
 <td class="num">{f'<span class="chip wait">{len(at)}</span>' if at else '<span class="sub">なし</span>'}</td>
 <td class="c-date">{fresh(p, now, stale_h)}{f'<div class="sub">古い issue の欄: {e(", ".join(stale))}</div>' if stale else ''}</td></tr>""")
@@ -870,6 +870,7 @@ ul.pl ul.pl{margin:2px 0}
 ul.pl li{margin:2px 0}
 details.pd{margin:2px 0;font-size:.95em}
 details.pd>summary{cursor:pointer;color:var(--muted)}
+.goal{margin:8px 0}
 details.dg-mech{margin-top:16px}
 .dg-fig{margin:8px 0;padding:8px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow-x:auto;text-align:center}
 .dg-fig svg{max-width:100%;height:auto}
