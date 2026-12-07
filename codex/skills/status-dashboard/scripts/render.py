@@ -607,12 +607,12 @@ def diff_items(old, new):
             out.append(("論点を足した", None, f'{d.get("label")}: {d.get("decision")}'))
         elif o.get("decision") != d.get("decision"):
             out.append((f'論点「{d.get("label")}」の決定', o.get("decision"), d.get("decision")))
-    ow = {h.get("what") for h in old.get("human_turn", [])}
-    nw = {h.get("what") for h in new.get("human_turn", [])}
-    for w in sorted(nw - ow):
-        out.append(("あなたの番が増えた", None, w))
-    for w in sorted(ow - nw):
-        out.append(("あなたの番が済んだ・消えた", w, None))
+    ow = {text_of(h.get("what")): h.get("what") for h in old.get("human_turn", [])}
+    nw = {text_of(h.get("what")): h.get("what") for h in new.get("human_turn", [])}
+    for w in sorted(set(nw) - set(ow)):
+        out.append(("あなたの番が増えた", None, nw[w]))
+    for w in sorted(set(ow) - set(nw)):
+        out.append(("あなたの番が済んだ・消えた", ow[w], None))
     on = {text_of(n) for n in old.get("next_action", [])}
     for n in new.get("next_action", []):
         if text_of(n) not in on:
@@ -655,7 +655,7 @@ def phase_track(old, new):
 def diff_block(L, old, new, view, title, tid):
     """A compact picture of one section's change, with the text behind folds."""
     d = diff_items(old, new) if old is not None else []
-    added = [h for h in new.get("human_turn", []) if old is None or h.get("what") not in {x.get("what") for x in old.get("human_turn", [])}]
+    added = [h for h in new.get("human_turn", []) if old is None or text_of(h.get("what")) not in {text_of(x.get("what")) for x in old.get("human_turn", [])}]
     gone = [w for lab, w, _ in d if lab.startswith("あなたの番が済んだ")]
     moved = [x for x in d if x[0].startswith("段階「")]
     pos = next((x for x in d if x[0] == "いまの位置"), None)
