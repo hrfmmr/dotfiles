@@ -359,12 +359,19 @@ ARROW_NOTE = ('<p class="sub">矢印の丸数字の順に読むと、仕組み�
               '<span class="chip risk">赤</span> 穴</p>')
 
 
+POS_NOTE = ('<p class="sub">全体の構成図です。矢印の丸数字の順に読みます。'
+            '<span class="chip todo">灰</span> 前からあるもの '
+            '<span class="chip done">緑</span> 作って確かめた '
+            '<span class="chip wait">橙の破線</span> 作業中 '
+            '<span class="chip new">紫の破線</span> これから作る</p>')
+
+
 def position_fig(D, p, cp):
     """current_position.diagram: one overview figure of where the issue stands, coloured by state."""
     if not cp.get("diagram"):
         return ""
     cap = f'<div class="archcap">{inline(cp.get("diagram_cap"))}</div>' if cp.get("diagram_cap") else ""
-    return f'<div class="posfig">{ARROW_NOTE}{cap}{D.svg(p, cp["diagram"])}</div>'
+    return f'<div class="posfig">{POS_NOTE}{cap}{D.svg(p, cp["diagram"])}</div>'
 
 
 def arch_section(D, p, it):
