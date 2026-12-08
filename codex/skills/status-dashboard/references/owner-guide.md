@@ -16,8 +16,14 @@ You own the content of your project's section because you hold its context. The 
    - Group points by topic, not by date. Make each bullet a claim that stands alone; put its reasons or numbers in `sub` and its history in `detail`. Stop at three levels.
    - Keep any one string under 160 characters; split longer ones into bullets. Put dated history in `detail` or the phases, not in the position.
    - Fix what `build/prose-lint.json` lists under your project.
-10. Mark guesses `confidence: inferred` and say what is unverified in `unverified`.
-11. Leave out account IDs, ARNs, IP ranges, secrets and webhook URLs. The renderer refuses such data and names your file.
-12. You need not tell the keeper: it watches `ROOT/data/` and rebuilds after your files settle. Message the keeper only when you want it to look at something (a schema question, a refused file).
+10. Tell an issue's position by its stages, not by its pull requests:
+   - `summary`: which stages are done, which stage it is in now, and what it waits on. No PR numbers.
+   - `points`: one point per stage or group of stages, saying what is done, in progress and waiting (who, on what). Fold finished stages into one short point. For stages not started, give only what starts them.
+   - Put PRs in one last point: in its text only the PRs waiting for review; the apply order and dependencies go in its `detail`.
+   - Use the same stage names in `phases[].name`, `arch.steps[].label` and the position, so the reader can find each stage the position mentions in the milestone diagrams. Caption each step with what it builds, what it checks, and where it is now.
+   - When the issue has diagrams, add one overview figure as `current_position.diagram` (with `diagram_cap`), coloured `old` (existing), `done` (built and checked), `wip` (in progress) and `new` (still to build), with the stage names in its boxes.
+11. Mark guesses `confidence: inferred` and say what is unverified in `unverified`.
+12. Leave out account IDs, ARNs, IP ranges, secrets and webhook URLs. The renderer refuses such data and names your file.
+13. You need not tell the keeper: it watches `ROOT/data/` and rebuilds after your files settle. Message the keeper only when you want it to look at something (a schema question, a refused file).
 
 Schema: `schema.md`. Check your files with `python3 -I <skill>/scripts/render.py ROOT --no-snapshot --out /tmp/check.html`.
