@@ -65,6 +65,7 @@ Status words used by `phases[].status` and `rows[].status`: `done`, `in_progress
 }
 ```
 
+- `current_position.diagram` (optional, issue view only): one overview figure of where the issue stands, in `diagrams/`, coloured with the legend classes below (old = existing, done = built and checked, wip = in progress, new = still to build). `current_position.diagram_cap` is its caption. Name stages the same way as `phases[].name` and `arch.steps[].label`, so the reader can match them.
 - `arch.head` and `arch.steps` also accept arrays `[label, diagram, cls, cap]` / `[label, diagram, cap]`.
 - `cls` of a head row: `todo` (before), `wait` (now), `prog` (target).
 - `notion_source` is read as an alias of `source`; single `thread_id`/`thread_name` as one entry of `threads`.

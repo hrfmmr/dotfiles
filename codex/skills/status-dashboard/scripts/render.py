@@ -209,8 +209,9 @@ def inline(v):
     return e(v) if isinstance(v, str) or v is None else prose(v)
 
 
-def position(cp, compact=False):
-    """current_position: the summary first, then the points. compact (tables) folds the points."""
+def position(cp, compact=False, fig=""):
+    """current_position: the summary first, then the overview figure (issue view), then the points.
+    compact (tables) folds the points."""
     s, pts = cp.get("summary"), cp.get("points")
     if not (s or pts):
         t = cp.get("text") or ""
@@ -220,7 +221,7 @@ def position(cp, compact=False):
         # until the owner splits it into summary and points.
         sent = [x for x in re.split(r"(?<=。)", t) if x.strip()]
         s, pts = sent[0], sent[1:]
-    head = f'<p class="lead">{e(s)}</p>' if s else ""
+    head = (f'<p class="lead">{e(s)}</p>' if s else "") + fig
     if not pts:
         return head
     n = len(pts) if isinstance(pts, list) else 1
@@ -358,6 +359,14 @@ ARROW_NOTE = ('<p class="sub">矢印の丸数字の順に読むと、仕組み�
               '<span class="chip risk">赤</span> 穴</p>')
 
 
+def position_fig(D, p, cp):
+    """current_position.diagram: one overview figure of where the issue stands, coloured by state."""
+    if not cp.get("diagram"):
+        return ""
+    cap = f'<div class="archcap">{inline(cp.get("diagram_cap"))}</div>' if cp.get("diagram_cap") else ""
+    return f'<div class="posfig">{ARROW_NOTE}{cap}{D.svg(p, cp["diagram"])}</div>'
+
+
 def arch_section(D, p, it):
     a = it.get("arch")
     if not a:
@@ -444,7 +453,7 @@ def issue_section(L, D, p, it, now, stale_h):
 {tbar}
 <div class="goal"><b>ゴール</b>: {inline(it.get('goal'))}</div>
 {arch_section(D, p, it)}
-<div class="now"><b>いまの位置</b> <span class="sub">({e(cp.get('as_of'))}{conf})</span> {L.thread(tid, tname, '担当のスレッド')}{position(cp)}</div>
+<div class="now"><b>いまの位置</b> <span class="sub">({e(cp.get('as_of'))}{conf})</span> {L.thread(tid, tname, '担当のスレッド')}{position(cp, fig=position_fig(D, p, cp))}</div>
 <div class="two"><div class="card"><h3>あなたの番</h3><ul>{turns_html(L, it.get('human_turn', []), tid)}</ul></div>
 <div class="card"><h3>次の一手</h3><ul>{nxt}</ul></div></div>
 <h3>マイルストーン</h3><ol class="phs">{''.join(phases) or "<li class='sub'>なし</li>"}</ol>
@@ -864,6 +873,7 @@ ul.dg-is p{margin:4px 0}
 .pbar i.mv{outline:2.5px solid var(--fg);outline-offset:1px}
 .dg-next{margin:6px 0 2px}
 .now p,td p{margin:4px 0}
+.posfig{margin:8px 0;padding:8px;background:#fff;border:1px solid #e3e6ee;border-radius:8px}
 p.lead{margin:4px 0;font-weight:600}
 ul.pl{margin:4px 0;padding-left:20px}
 ul.pl ul.pl{margin:2px 0}
