@@ -21,7 +21,7 @@ You own the content of your project's section because you hold its context. The 
    - `points`: one point per stage or group of stages, saying what is done, in progress and waiting (who, on what). Fold finished stages into one short point. For stages not started, give only what starts them.
    - Put PRs in one last point: in its text only the PRs waiting for review; the apply order and dependencies go in its `detail`.
    - Use the same stage names in `phases[].name`, `arch.steps[].label` and the position, so the reader can find each stage the position mentions in the milestone diagrams. Caption each step with what it builds, what it checks, and where it is now.
-   - When the issue has diagrams, add one overview figure as `current_position.diagram` (with `diagram_cap`), coloured `old` (existing), `done` (built and checked), `wip` (in progress) and `new` (still to build), with the stage names in its boxes.
+   - When the issue has diagrams, add one overview figure as `current_position.diagram` (with `diagram_cap`), coloured `old` (existing), `done` (built and checked), `wip` (in progress) and `new` (still to build), with the stage names in its boxes. Keep it readable at page width: draw it top to bottom, keep labels short, and keep the SVG under about 1200px wide (a wider one shrinks until its text cannot be read).
 11. Mark guesses `confidence: inferred` and say what is unverified in `unverified`.
 12. Leave out account IDs, ARNs, IP ranges, secrets and webhook URLs. The renderer refuses such data and names your file.
 13. You need not tell the keeper: it watches `ROOT/data/` and rebuilds after your files settle. Message the keeper only when you want it to look at something (a schema question, a refused file).
