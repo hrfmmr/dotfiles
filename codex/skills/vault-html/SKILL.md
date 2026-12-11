@@ -6,7 +6,9 @@ description: >
   (side menu, tables, diagrams as inline SVG, figures to step through, check questions). Use when
   an explanation or investigation would run to 150 Markdown lines or more, or needs 3 or more
   diagrams, when the user asks to write a deep dive, 解説, 調査結果, or しくみの深掘り as HTML in
-  the vault or to turn a note into HTML, or when editing or restyling a page this skill made.
+  the vault or to turn a note into HTML, when a subject's material (research, the sources it relies
+  on, open questions and decisions, milestones) should be held on one page with tabs of topics, or
+  when editing or restyling a page this skill made.
   Not for diary or daily notes, clippings, short notes, plan notes, or pages with scoring, saved
   progress, free input, or live experiments.
 ---
@@ -35,7 +37,26 @@ Turn an existing note into a page only when the user asks for that note, and ask
 do with the original (see `references/entry-note.md`).
 
 A page is for reading. Figures may switch between prepared states; scoring, saved progress, free
-input, and live experiments are outside this skill.
+input, and live experiments are outside this skill, and so is tracking work (counting what is
+decided and what remains).
+
+## How big the page gets
+
+A page grows in three levels, and `references/layouts.md` describes each:
+
+1. **One body**: the sections, read top down, with the side menu. Up to about 600 lines had it been
+   Markdown.
+2. **Tabs of topics**: three or more topics that each read on their own, or more than about 600
+   lines. One row of tabs, cut at the grain the subject has; one topic open at a time.
+3. **Tabs of kinds**: two or more kinds of material on one subject (for example research, the
+   sources it relies on, open questions and decisions, implementation milestones). A row of kinds,
+   and under it the topics of the open kind.
+
+At levels 2 and 3 every topic follows the same outline (a head section with a lead and three
+cards, body sections that answer one question each with a numbered figure, and a last section of
+what comes next), and a tab with several topics starts with a "0. 全体像" topic that tables every
+topic's question, state, and next step. Choose the level in step 1, and raise it when a page
+outgrows it.
 
 ## Names and places
 
@@ -48,13 +69,14 @@ input, and live experiments are outside this skill.
 - Link from Markdown as `[[<file name>.html]]`. The extension is what separates it from a note
   with the same title.
 
-## One page per topic
+## One page per subject
 
-Two documents on the same topic confuse the reader. Before creating a page, look in `html/` for one
-on the topic and update it instead. Do not leave variants or trial copies beside it. When a new page
-replaces an older one, carry over anything only the older one has, confirm the older one is
-committed, then delete it and say how to restore it. When two pages share material, give each a
-distinct role and link them instead of repeating.
+Two documents on the same subject confuse the reader. Before creating a page, look in `html/` for
+one on the subject and update it instead. When it outgrows its level, raise the level (tabs of
+topics, then tabs of kinds) instead of starting a second page. Do not leave variants or trial
+copies beside it. When a new page replaces an older one, carry over anything only the older one
+has, confirm the older one is committed, then delete it and say how to restore it. When two pages
+share material, give each a distinct role and link them instead of repeating.
 
 ## Workflow
 
@@ -63,6 +85,9 @@ Run the scripts from this skill's directory. `$V` is the vault root (the folder 
 
 1. **Design.** Gather sources, then design the page from zero. Do not carry an existing note's
    outline or wording into the page: transcribing it only makes a longer note.
+   - Estimate the size and choose the level (see "How big the page gets"). At levels 2 and 3, the
+     reader's questions group into topics, and each topic follows the outline in
+     `references/layouts.md`; the points below apply inside each topic.
    - List the questions a reader has about the topic, in the order they arise. Each becomes a
      section, titled with the question.
    - For each question, choose what shows the answer: the structure itself, a before and after, a
@@ -94,7 +119,8 @@ Run the scripts from this skill's directory. `$V` is the vault root (the folder 
 2. **Create.**
    `python3 scripts/build.py new --vault "$V" --name "<file name without .html>" --title "<title>" --entry "<entry note>" --bd "<issue id>"`
 3. **Write the body** inside `<main class="vh-main">`, after its header, with the components in
-   `references/components.md`. Write the prose with `$reader-first`. Put no half-width space between
+   `references/components.md`; at levels 2 and 3, inside the panes and topics
+   (`references/layouts.md`). Write the prose with `$reader-first`. Put no half-width space between
    Japanese and letters or digits, or around parentheses (`6つ`, `SBOM(部品表)`); keep the spaces
    between letters and digits (`2 ms`) and around link text. Never edit between
    `<!-- vh:… -->` markers; the build owns those blocks.
@@ -133,7 +159,7 @@ Run the scripts from this skill's directory. `$V` is the vault root (the folder 
    yourself. If yomiyasu is not installed, say so when delivering.
    Text added or changed after this step is polished again before delivery, and so is the entry
    note. Put yomiyasu's check record in the delivery message, not in the page.
-6. **Build.** `python3 scripts/build.py apply "<page>"` fills the style, script, side menu,
+6. **Build.** `python3 scripts/build.py apply "<page>"` fills the style, script, tabs, side menu,
    diagram SVGs, minimum diagram widths, bar widths, inlined images, and note link URLs. It is safe
    to repeat. Mermaid diagrams are drawn by the pinned mermaid-cli that
    `scripts/setup_mermaid.sh` installs; the build never downloads anything. The setup downloads
@@ -145,7 +171,8 @@ Run the scripts from this skill's directory. `$V` is the vault root (the folder 
    say why it stays.
 8. **Look.** `node scripts/browser_check.mjs "<page>" --out <scratch dir>` loads the page in
    headless Chrome at phone, tablet, and desktop widths. Its pictures show every state of the step
-   figures and every answer opened, in parts. Open them and read them: lines that point at the
+   figures and every answer opened, in parts, and one view (pane and topic) at a time on a page of
+   tabs. Open them and read them: lines that point at the
    wrong thing, clipped labels, and broken tables do not show up as errors. Check every table for
    sentence columns squeezed to a few characters a line, not only the one someone pointed at.
 9. **Verify the content.** Compare every number and claim with its source. Where a source note is
@@ -172,8 +199,12 @@ means the current state. Rewrite what describes the current state, with the date
 do not call the current state by an old date's name. Keep the history: move sections written on
 the old premise into a closed fold at the end of their section, its summary saying which date they
 belong to and why they are closed. When the premise change removes or reshapes whole questions,
-re-cut the sections first instead of adding notes to the old ones. Afterwards search again, and
-report what you left and why.
+re-cut the sections first instead of adding notes to the old ones. On a page of topics, re-cut the
+topics themselves: show the person how the old topics map to the new ones (a figure with numbered
+arrows and a table) and agree on it before moving text, keep the old ids, and correct the overview
+topic. A closed fold of old sections sits in a last section of its topic whose heading ends with
+「(閉じてある)」, so that the side menu says it too. Afterwards search again, and report what you
+left and why.
 
 To change the look, edit `assets/`, raise `VERSION` in `scripts/build.py`, and run `apply` on the
 pages to bring up to date, naming each one. Name only your own pages and the ones the person asks

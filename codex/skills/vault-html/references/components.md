@@ -8,7 +8,9 @@ The examples use a made-up cache topic and sample numbers. Replace both.
 ## Contents
 
 - Sections and side menu
+- Panes and topics (levels 2 and 3)
 - Opening summary
+- Cards and state chips
 - Text blocks
 - Tables
 - Code
@@ -39,6 +41,47 @@ down.
 </section>
 ```
 
+## Panes and topics (levels 2 and 3)
+
+Which level a page takes, and the outline inside a topic: `references/layouts.md`. Write the
+wrappers and their labels; the build makes the rows of tabs over the page and groups the side menu
+by topic. Every pane and topic has a unique `id` and a `data-label` (the tab's text), and holds at
+least one section.
+
+A page of topics (level 2):
+
+```html
+<div class="vh-topic" id="t-overview" data-label="0. 全体像">
+  <section id="summary">…</section>
+  <section id="ov-table">…</section>
+</div>
+<div class="vh-topic" id="t-miss" data-label="1. キャッシュに無いとき">
+  <section id="miss-top">…</section>
+</div>
+```
+
+A page of kinds (level 3): each `vh-pane` holds topics, or plain sections when its material is one
+body.
+
+```html
+<div class="vh-pane" id="p-overview" data-label="全体像">
+  <section id="summary">…</section>
+</div>
+<div class="vh-pane" id="p-decide" data-label="論点・設計判断">
+  <div class="vh-topic" id="q-overview" data-label="0. 全体像">…</div>
+  <div class="vh-topic" id="q-size" data-label="1. どれだけ載せるか">…</div>
+</div>
+```
+
+- A pane never sits inside another pane or a topic, and a topic never inside a topic.
+- When a page uses panes, every section is in a pane; when a page or a pane uses topics, every
+  section in it is in a topic. The page header stays outside them.
+- A link to a section, a topic or a pane opens what holds it, wherever the link is.
+- The build reads only where a pane or topic starts; `check.py` reads where it ends. Trust
+  `check.py` when the side menu puts a section in the wrong group.
+- Without JavaScript every pane and topic shows one after another, so each topic's head section
+  must read on its own.
+
 ## Opening summary
 
 The first section says the conclusion before the reasons, then gives the gist of every later
@@ -56,6 +99,27 @@ as hard as too long. An option or abbreviation appears with its plain name here 
     </ul>
   </div>
 </section>
+```
+
+## Cards and state chips
+
+Three cards open a topic (`references/layouts.md`). At most one carries `.key`; its heading starts
+with the words that say why it is marked, the same words on every topic.
+
+```html
+<div class="vh-cards">
+  <div class="vh-card key"><span class="vh-chip done">決まった</span><h4>決まった: 共有のキャッシュに置く</h4><p>…</p></div>
+  <div class="vh-card"><h4>置き場所で変わること</h4><p>…</p></div>
+  <div class="vh-card"><h4>ほかのトピックへの影響</h4><p>…</p></div>
+</div>
+```
+
+A chip shows a state in a table or a card: `done` decided, `wait` a proposal or waiting on
+someone, no class for not yet, `ng` dropped or a hole. Put the legend right above the first table
+that uses them, and say the date the states describe.
+
+```html
+<p>状態の印: <span class="vh-chip done">決まった</span> <span class="vh-chip wait">案</span> <span class="vh-chip">まだ</span> <span class="vh-chip ng">取り下げ</span></p>
 ```
 
 ## Text blocks
