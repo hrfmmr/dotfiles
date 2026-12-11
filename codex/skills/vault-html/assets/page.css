@@ -1,3 +1,5 @@
+/* Scope every class under a vh- name (.vh-chip.done, td.num). Never style a bare generic class such
+   as .done, .label or .node: the mermaid SVGs inlined in the page use the same names. */
 :root{
   color-scheme:light;
   --bg:#f6f6f3;--card:#fff;--fg:#1d1d20;--dim:#66666d;--line:#d8d8de;

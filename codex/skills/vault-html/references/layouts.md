@@ -4,6 +4,9 @@ A page grows in three levels. Pick the level before writing, from the estimate i
 `SKILL.md`, and raise it when the page outgrows it. The level changes how the reader moves around
 the page; the rules for sections, figures, links and prose stay the same at every level.
 
+This file is the source of these rules: other skills that build pages read it instead of copying
+it, and keep only their own look and examples. Keep it free of any one project's names.
+
 ## Contents
 
 - The three levels
@@ -82,6 +85,7 @@ Every topic at levels 2 and 3 follows the same outline, so a reader who knows on
    figure whose arrows carry circled numbers, then a list that points to those numbers, then a
    table. When the section compares options, give each option its figure and a two-column table of
    strengths and weaknesses right after it (`references/components.md`, "Comparing options").
+   When an option builds on an existing system, a figure of that system comes first.
 3. **Last section.** 「次にすること」 or 「決めること」: what is next, or what remains to decide,
    with who decides when that is known.
 

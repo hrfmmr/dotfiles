@@ -110,6 +110,8 @@ Run the scripts from this skill's directory. `$V` is the vault root (the folder 
      on it. To find them, have an agent that has not seen your reasoning read the draft as someone
      who never read the sources. When one section has a hidden premise, check every section of the
      same kind.
+   - When an option builds on an existing system, explain that system's structure with a figure
+     before weighing the option; a reader cannot judge a change to a structure they have not seen.
    - Explain a specialist operation where it appears, in one sentence of where, what is put there,
      and what changes ("putting the child zone's NS records in the parent zone makes the child zone
      answer for the child domain"), and put the parts it touches in one figure. Mark a name that is

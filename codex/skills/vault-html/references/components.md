@@ -239,6 +239,10 @@ must match exactly one file in the vault.
 <figure><img data-file="<画像ファイル名>.png" alt="何が写っているか"></figure>
 ```
 
+Before using a screenshot, cover what identifies a person or a place: names, addresses, account
+IDs, and also dates, times and places. Blur QR codes. Where you may not capture a screen, explain
+it in text alone instead of drawing a stand-in.
+
 ## Bar charts
 
 Give each bar its number in `data-value`; the build sets the widths against the largest value of
