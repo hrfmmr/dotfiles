@@ -4,8 +4,8 @@
   build.py new --vault DIR --name NAME --title TITLE [--entry NOTE] [--bd ID]
   build.py apply [--no-diagrams] PAGE...
 
-`apply` rewrites only the <!-- vh:... --> blocks, the vh-version meta, diagram minimum
-widths, bar widths and note-link hrefs. The body written by the author stays as it is.
+`apply` rewrites only the <!-- vh:... --> blocks (style, tabs, side menu, script), the vh-version
+meta, diagram minimum widths, bar widths and note-link hrefs. The body written by the author stays as it is.
 """
 import argparse
 import base64
@@ -22,7 +22,7 @@ import tempfile
 import urllib.parse
 from pathlib import Path
 
-VERSION = "9"
+VERSION = "10"
 # a wide diagram scrolls sideways rather than shrink its text below this share of full size
 MIN_DIAGRAM_SCALE = 0.64  # 480 wide then fits inside a step figure on a 390px phone
 SKILL = Path(__file__).resolve().parent.parent
@@ -175,43 +175,121 @@ def mask(text):
     return OPAQUE.sub(lambda m: " " * len(m.group(0)), text)
 
 
+# a div with a class list; whether it is a pane or a topic is decided from the whole list
+PART = re.compile(r'<div\b([^>]*(?<![\w-])class="(?=[^"]*\bvh-(?:pane|topic)\b)[^"]*"[^>]*)>')
+
+
+def attribute(attributes, name):
+    found = re.search(r'(?<![\w-])%s="([^"]*)"' % name, attributes)
+    return found.group(1) if found else None
+
+
+def part_kind(attributes):
+    classes = (attribute(attributes, "class") or "").split()
+    return next((k for k in ("pane", "topic") if "vh-" + k in classes), None)
+
+
 def outline(text):
-    """[(id, heading html, [(id, heading html)])] from the sections of <main>."""
+    """The body as a tree: [pane], pane = {id, label, topics: [topic]}, topic = {id, label,
+    sections: [(id, heading html, [(id, heading html)])]}. A page without panes has one pane
+    whose id is None, and a page without topics one topic whose id is None."""
     masked = mask(text)
     start = masked.find('<main class="vh-main">')
     end = masked.rfind("</main>")
     if start < 0 or end < 0:
         die('missing <main class="vh-main">')
-    items = []
-    for match in re.finditer(r'<section\b[^>]*\bid="([^"]+)"|<h([23])\b([^>]*)>(.*?)</h\2>', masked[start:end], re.S):
-        section_id, level, attributes, heading = match.groups()
+    panes = [{"id": None, "label": None, "topics": [{"id": None, "label": None, "sections": []}]}]
+    pattern = re.compile(PART.pattern + r'|<section\b[^>]*(?<![\w-])id="([^"]+)"|<h([23])\b([^>]*)>(.*?)</h\3>', re.S)
+    for match in pattern.finditer(masked[start:end]):
+        part_attributes, section_id, level, attributes, heading = match.groups()
+        kind = part_kind(part_attributes) if part_attributes else None
+        if part_attributes and not kind:
+            continue  # a class such as vh-topic-head: not a pane or a topic
+        if kind:
+            node = {"id": attribute(part_attributes, "id"), "label": attribute(part_attributes, "data-label")}
+            if kind == "pane":
+                node["topics"] = [{"id": None, "label": None, "sections": []}]
+                panes.append(node)
+            else:
+                node["sections"] = []
+                panes[-1]["topics"].append(node)
+            continue
+        sections = panes[-1]["topics"][-1]["sections"]
         if section_id:
-            items.append([section_id, None, []])
+            sections.append([section_id, None, []])
             continue
-        if not items:
+        if not sections:
             continue
-        inner = text[start + match.start(4):start + match.end(4)]
+        inner = text[start + match.start(5):start + match.end(5)]
         label = re.sub(r"<[^>]+>", "", inner).strip()
-        if level == "2" and items[-1][1] is None:
-            items[-1][1] = label
+        if level == "2" and sections[-1][1] is None:
+            sections[-1][1] = label
         elif level == "3":
-            found = re.search(r'\bid="([^"]+)"', attributes)
+            found = re.search(r'(?<![\w-])id="([^"]+)"', attributes)
             if found:
-                items[-1][2].append((found.group(1), label))
-    return [tuple(item) for item in items]
+                sections[-1][2].append((found.group(1), label))
+    for pane in panes:
+        pane["topics"] = [t for t in pane["topics"] if t["id"] or t["sections"]]
+        for topic in pane["topics"]:
+            topic["sections"] = [tuple(s) for s in topic["sections"]]
+    return [p for p in panes if p["id"] or p["topics"]]
 
 
-def toc_html(items):
-    def link(anchor, label):
-        return '<a href="#%s">%s</a>' % (anchor, label)
+def link(anchor, label):
+    return '<a href="#%s">%s</a>' % (anchor, label)
 
+
+def section_rows(sections):
     rows = []
-    for anchor, label, children in items:
+    for anchor, label, children in sections:
         if label is None:
             continue
         nested = "".join("<li>%s</li>" % link(a, text) for a, text in children)
         rows.append("<li>%s%s</li>" % (link(anchor, label), "<ol>%s</ol>" % nested if nested else ""))
+    return rows
+
+
+def toc_html(panes):
+    """One body: its sections, as before. Topics or panes: the sections grouped by topic, and
+    by pane; the script shows the group of the open pane only."""
+    if all(p["id"] is None and all(t["id"] is None for t in p["topics"]) for p in panes):
+        rows = [r for p in panes for t in p["topics"] for r in section_rows(t["sections"])]
+    else:
+        rows = []
+        for pane in panes:
+            groups = []
+            for topic in pane["topics"]:
+                inner = "\n".join(section_rows(topic["sections"]))
+                if topic["id"]:
+                    groups.append('<li class="vh-toc-topic"><a class="vh-toc-g" href="#%s">%s</a><ol>%s</ol></li>'
+                                  % (topic["id"], topic["label"], inner))
+                elif inner:
+                    groups.append(inner)
+            body = "\n".join(groups)
+            if pane["id"]:
+                rows.append('<li class="vh-toc-pane" data-pane="%s"><ol>\n%s\n</ol></li>' % (pane["id"], body))
+            else:
+                rows.append(body)
     return '\n<details class="vh-toc" open><summary>目次</summary>\n<ol>\n%s\n</ol>\n</details>\n' % "\n".join(rows)
+
+
+def tabs_html(panes):
+    """The rows of tabs over the page: one for the panes, one per pane for its topics."""
+    rows = []
+    named = [p for p in panes if p["id"]]
+    if named:
+        rows.append('<div class="vh-tabrow vh-panetabs">%s</div>'
+                    % "".join(link(p["id"], p["label"]) for p in named))
+    for pane in panes:
+        topics = [t for t in pane["topics"] if t["id"]]
+        if not topics:
+            continue
+        where = ' data-pane="%s"' % pane["id"] if pane["id"] else ""
+        rows.append('<div class="vh-tabrow vh-topictabs"%s>%s</div>'
+                    % (where, "".join(link(t["id"], t["label"]) for t in topics)))
+    if not rows:
+        return ""
+    return '\n<nav class="vh-tabs">\n%s\n</nav>\n' % "\n".join(rows)
 
 
 def fill_note_links(text, vault_name):
@@ -241,7 +319,11 @@ def apply(page, force=False, diagrams=True):
     text = embed_images(text, vault_of(page))
     text = size_diagrams(text)
     text = size_bars(text)
-    text = block(text, "toc", toc_html(outline(text)))
+    if "<!-- vh:tabs -->" not in text:  # pages built before template 10
+        text = text.replace('<div class="vh-layout">', '<!-- vh:tabs --><!-- /vh:tabs -->\n<div class="vh-layout">', 1)
+    tree = outline(text)
+    text = block(text, "tabs", tabs_html(tree))
+    text = block(text, "toc", toc_html(tree))
     text = fill_note_links(text, vault_of(page).name)
     text = block(text, "style", "<style>\n%s</style>" % (ASSETS / "page.css").read_text(encoding="utf-8"))
     text = block(text, "script", "<script>\n%s</script>" % (ASSETS / "page.js").read_text(encoding="utf-8"))

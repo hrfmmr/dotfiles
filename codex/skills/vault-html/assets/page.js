@@ -3,6 +3,58 @@
   document.documentElement.classList.add('vh-js');
 
   var toc = document.querySelector('.vh-toc');
+  var main = document.querySelector('.vh-main');
+  function all(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
+
+  // panes (kinds of material) and topics: one of each is open; the rest wait hidden. Each pane
+  // keeps its own open topic, so going back to a pane shows the topic left open there.
+  var panes = all('.vh-main .vh-pane');
+  var topics = all('.vh-main .vh-topic');
+  function siblings(el, cls) {
+    return Array.prototype.filter.call(el.parentElement.children, function (c) { return c.classList.contains(cls); });
+  }
+  function markTabs() {
+    var pane = panes.filter(function (p) { return p.classList.contains('on'); })[0];
+    var paneId = pane ? pane.id : null;
+    all('.vh-panetabs a').forEach(function (a) { a.classList.toggle('cur', a.getAttribute('href').slice(1) === paneId); });
+    all('.vh-topictabs').forEach(function (row) {
+      var mine = !row.hasAttribute('data-pane') || row.getAttribute('data-pane') === paneId;
+      row.classList.toggle('cur', mine);
+      all('a', row).forEach(function (a) {
+        var t = document.getElementById(a.getAttribute('href').slice(1));
+        a.classList.toggle('cur', !!t && t.classList.contains('on'));
+      });
+    });
+    // on a narrow screen a row of tabs scrolls sideways: keep the open tab in sight
+    all('.vh-tabrow a.cur').forEach(function (a) {
+      var row = a.parentElement;
+      if (a.offsetLeft < row.scrollLeft || a.offsetLeft + a.offsetWidth > row.scrollLeft + row.clientWidth) {
+        row.scrollLeft = Math.max(0, a.offsetLeft - 12);
+      }
+    });
+    all('.vh-toc-pane').forEach(function (g) { g.classList.toggle('cur', g.getAttribute('data-pane') === paneId); });
+  }
+  // open the pane and topic that hold el; true when something that was hidden opened
+  function reveal(el) {
+    var changed = false;
+    var topic = el.closest && el.closest('.vh-topic');
+    var pane = el.closest && el.closest('.vh-pane');
+    if (topic && !topic.classList.contains('on')) {
+      siblings(topic, 'vh-topic').forEach(function (t) { t.classList.toggle('on', t === topic); });
+      changed = true;
+    }
+    if (pane && !pane.classList.contains('on')) {
+      panes.forEach(function (p) { p.classList.toggle('on', p === pane); });
+      changed = true;
+    }
+    if (changed) markTabs();
+    return changed;
+  }
+  if (panes.length) panes[0].classList.add('on');
+  topics.forEach(function (t) {
+    if (!siblings(t, 'vh-topic').some(function (s) { return s.classList.contains('on'); })) t.classList.add('on');
+  });
+  markTabs();
   var narrow = window.matchMedia('(max-width: 899px)');
   function fitToc() { if (toc) toc.open = !narrow.matches; }
   fitToc();
@@ -46,8 +98,18 @@
     // HTML Reader loads the page as srcdoc with a base href, so scroll by hand
     ev.preventDefault();
     if (toc && narrow.matches) toc.open = false;
+    reveal(target);
+    if (target.classList.contains('vh-pane') || target.classList.contains('vh-topic')) {
+      // a tab: show what is open there from its top
+      main.scrollTop = 0;
+      var first = all('.vh-topic', target).filter(function (t) { return t.classList.contains('on'); })[0] || target;
+      first.scrollIntoView();
+      mark();
+      return;
+    }
     for (var d = target.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
     target.scrollIntoView();
+    mark();
   });
 
   // figures with several states: buttons to pick one, or previous/next for data-steps
@@ -91,16 +153,28 @@
     show(0);
   });
 
-  var links = toc ? Array.prototype.slice.call(toc.querySelectorAll('a[href^="#"]')) : [];
+  var links = toc ? all('a[href^="#"]:not(.vh-toc-g)', toc) : [];
   function mark() {
-    var current = null;
+    var current = null, first = null;
     links.forEach(function (a) {
       var el = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
-      if (el && el.getBoundingClientRect().top <= 90) current = a;
+      if (!el || el.offsetParent === null) return;  // in a closed pane or topic
+      if (!first) first = a;
+      if (el.getBoundingClientRect().top <= 90 + (main ? main.getBoundingClientRect().top : 0)) current = a;
     });
-    links.forEach(function (a) { a.classList.toggle('cur', a === (current || links[0])); });
+    links.forEach(function (a) { a.classList.toggle('cur', a === (current || first)); });
   }
   window.addEventListener('scroll', mark, { passive: true });
   document.addEventListener('scroll', mark, { passive: true, capture: true });
+  // a link from outside (another page, a reload) to a place, maybe in a closed pane or topic
+  function decoded(hash) { try { return decodeURIComponent(hash); } catch (e) { return hash; } }
+  if (location.hash.length > 1) {
+    var start = document.getElementById(decoded(location.hash.slice(1)));
+    if (start) {
+      reveal(start);
+      for (var o = start.closest('details'); o; o = o.parentElement && o.parentElement.closest('details')) o.open = true;
+      start.scrollIntoView();
+    }
+  }
   mark();
 })();

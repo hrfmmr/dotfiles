@@ -2,11 +2,11 @@
   color-scheme:light;
   --bg:#f6f6f3;--card:#fff;--fg:#1d1d20;--dim:#66666d;--line:#d8d8de;
   --acc:#2b66e0;--accbg:#e7effd;--ok:#17784a;--okbg:#e3f5ec;
-  --warn:#8a5a00;--warnbg:#fff3d1;--code:#f0f0ee;
+  --warn:#8a5a00;--warnbg:#fff3d1;--ng:#a3271b;--ngbg:#fde8e6;--code:#f0f0ee;
 }
 *{box-sizing:border-box}
 html{height:100%;-webkit-text-size-adjust:100%}
-body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:15px/1.8 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;overflow-wrap:break-word}
+body{height:100%;margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:15px/1.8 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;overflow-wrap:break-word}
 a{color:var(--acc)}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:var(--code);padding:.05em .35em;border-radius:4px}
 
@@ -16,7 +16,23 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 
 /* The document itself never scrolls: only the text column does. position:sticky is not reliable
    inside HTML Reader's iframe on iPad, so the side menu stays put by not being scrolled at all. */
-.vh-layout{height:100%;max-width:1180px;margin:0 auto;display:flex;gap:22px;padding:0 18px}
+.vh-layout{flex:1 1 0;min-height:0;width:100%;max-width:1180px;margin:0 auto;display:flex;gap:22px;padding:0 18px}
+
+/* rows of tabs over the page (a page of topics, or of panes holding topics). They sit outside the
+   scrolling column, so they stay without position:sticky. Without JavaScript every pane and topic
+   shows one after another and the tabs are plain links. */
+.vh-tabs{flex:0 0 auto;background:var(--card);border-bottom:1px solid var(--line);padding:6px 18px 0}
+.vh-tabrow{display:flex;gap:6px;max-width:1144px;margin:0 auto;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.vh-tabrow a{flex:0 0 auto;white-space:nowrap;text-decoration:none;color:var(--fg);font-size:13.5px;line-height:1.5}
+.vh-panetabs a{padding:6px 14px;border-radius:8px 8px 0 0;font-weight:700;border:1px solid transparent}
+.vh-panetabs a.cur{background:var(--accbg);color:var(--acc);border-color:var(--line)}
+.vh-topictabs a{padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.vh-topictabs a.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.vh-js .vh-topictabs[data-pane]:not(.cur){display:none}
+.vh-js .vh-pane:not(.on),.vh-js .vh-topic:not(.on){display:none}
+.vh-js .vh-toc-pane:not(.cur){display:none}
+/* a row that scrolls sideways fades at its right edge, so that the hidden tabs are noticed */
+@media (max-width:899px){.vh-tabrow{-webkit-mask-image:linear-gradient(to right,#000 88%,transparent);mask-image:linear-gradient(to right,#000 88%,transparent);padding-right:28px}}
 
 /* side menu */
 .vh-toc{flex:0 0 240px;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 0;font-size:13.5px;line-height:1.5}
@@ -26,6 +42,10 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 .vh-toc a{display:block;padding:4px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
 .vh-toc a:hover{background:var(--accbg)}
 .vh-toc a.cur{background:var(--accbg);color:var(--acc);font-weight:600}
+.vh-toc li.vh-toc-pane>ol,.vh-toc li.vh-toc-topic>ol{padding-left:0}
+.vh-toc a.vh-toc-g{margin-top:10px;font-size:12.5px;font-weight:700;color:var(--dim)}
+.vh-toc li.vh-toc-topic>ol a{padding-left:16px}
+.vh-toc li.vh-toc-topic>ol ol a{padding-left:28px}
 
 .vh-main{flex:1 1 0;min-width:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 0 90px}
 .vh-main section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 18px 12px;margin:0 0 14px;scroll-margin-top:12px}
@@ -77,6 +97,19 @@ details.vh-check[open]{background:var(--okbg)}
 
 .vh-related li{margin:6px 0}
 
+/* cards at the head of a topic: one at most carries .key, and its heading says why */
+.vh-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:10px 0}
+.vh-card{border:1px solid var(--line);border-radius:10px;padding:4px 12px 6px;background:var(--card)}
+.vh-card.key{border:2px solid var(--acc);background:var(--accbg)}
+.vh-card h4{font-size:14.5px;line-height:1.5;margin:6px 0 2px}
+.vh-card p{font-size:14px;margin:4px 0}
+
+/* state marks: decided, a proposal or waiting, not yet, dropped or a hole */
+.vh-chip{display:inline-block;font-size:12px;line-height:1.5;font-weight:700;padding:1px 9px;border-radius:999px;white-space:nowrap;background:var(--code);color:var(--dim)}
+.vh-chip.done{background:var(--okbg);color:var(--ok)}
+.vh-chip.wait{background:var(--warnbg);color:var(--warn)}
+.vh-chip.ng{background:var(--ngbg);color:var(--ng)}
+
 /* follow-up questions at the end of a section, opened on demand */
 details.vh-qa{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:5px 12px;margin:8px 0}
 details.vh-qa>summary{cursor:pointer;font-weight:600}
@@ -101,6 +134,7 @@ details.vh-qa>summary::before{content:"Q. ";color:var(--acc)}
 
 @media (max-width:899px){
   .vh-layout{flex-direction:column;gap:0;padding:0 12px}
+  .vh-tabs{padding:4px 12px 0}
   .vh-toc{flex:0 0 auto;max-height:70%;padding:0;border-bottom:1px solid var(--line)}
   .vh-toc>summary{padding:8px 4px}
   .vh-main section{padding:4px 12px 10px}
@@ -109,4 +143,4 @@ details.vh-qa>summary::before{content:"Q. ";color:var(--acc)}
   .vh-js .vh-toc>summary{pointer-events:none;list-style:none}
   .vh-js .vh-toc>summary::-webkit-details-marker{display:none}
 }
-@media print{html,body,.vh-layout{height:auto}.vh-toc{display:none}.vh-layout{display:block}.vh-main{overflow:visible}}
+@media print{html,body,.vh-layout{height:auto}body{display:block}.vh-toc,.vh-tabs{display:none}.vh-js .vh-pane:not(.on),.vh-js .vh-topic:not(.on){display:block}.vh-pane::before,.vh-topic::before{content:attr(data-label);display:block;font-weight:700;margin:14px 0 6px}.vh-layout{display:block}.vh-main{overflow:visible}}
