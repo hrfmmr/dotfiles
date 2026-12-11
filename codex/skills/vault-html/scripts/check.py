@@ -34,6 +34,7 @@ class Page(HTMLParser):
         self.ids, self.anchors, self.note_links, self.external, self.meta = [], [], [], [], {}
         self.sections, self.text, self.prose = [], [], []
         self.stack, self.svg = [], 0
+        self.parts, self.open_parts, self.part_errors = [], [], []
 
     def handle_starttag(self, tag, attributes):
         a = dict(attributes)
@@ -43,8 +44,36 @@ class Page(HTMLParser):
             self.ids.append(a["id"])
         if tag == "meta" and a.get("name"):
             self.meta[a["name"]] = a.get("content", "")
+        kind = None
+        if tag == "div":
+            kind = next((k for k in ("pane", "topic") if "vh-" + k in a.get("class", "").split()), None)
+        if kind:
+            where = [p["kind"] for p in self.open_parts]
+            name = a.get("id") or "(no id)"
+            if not a.get("id") or not a.get("data-label"):
+                self.part_errors.append("a %s lacks an id or a data-label: %s" % (kind, name))
+            if "main" not in self.stack:
+                self.part_errors.append("a %s outside <main>: %s" % (kind, name))
+            if kind == "pane" and where:
+                self.part_errors.append("a pane inside a %s: %s" % (where[-1], name))
+            if kind == "topic" and "topic" in where:
+                self.part_errors.append("a topic inside a topic: %s" % name)
+            part = {"kind": kind, "id": a.get("id"), "depth": len(self.stack), "sections": 0, "topics": 0,
+                    "pane": next((p for p in reversed(self.open_parts) if p["kind"] == "pane"), None),
+                    # a topic outside every pane: an error only on a page of panes, judged at the end
+                    "loose": kind == "topic" and "pane" not in where}
+            if kind == "topic" and part["pane"]:
+                part["pane"]["topics"] += 1
+            self.parts.append(part)
+            self.open_parts.append(part)
         if tag == "section" and not self.svg:
-            self.sections.append({"id": a.get("id"), "h2": False})
+            topic = next((p for p in reversed(self.open_parts) if p["kind"] == "topic"), None)
+            pane = next((p for p in reversed(self.open_parts) if p["kind"] == "pane"), None)
+            if topic:
+                topic["sections"] += 1
+            if pane:
+                pane["sections"] += 1
+            self.sections.append({"id": a.get("id"), "h2": False, "topic": topic, "pane": pane})
         if tag == "h2" and self.sections and "section" in self.stack:
             self.sections[-1]["h2"] = True
         if tag == "a" and a.get("href", "").startswith("#"):
@@ -65,6 +94,8 @@ class Page(HTMLParser):
         if tag in self.stack:
             while self.stack.pop() != tag:
                 pass
+        while self.open_parts and self.open_parts[-1]["depth"] >= len(self.stack):
+            self.open_parts.pop()
 
     def handle_data(self, data):
         if self.svg or "style" in self.stack or "script" in self.stack:
@@ -176,9 +207,33 @@ def check(path, notes_by_vault):
         if not section["id"] or not section["h2"]:
             errors.append("a section lacks an id or an h2: %s" % (section["id"] or "(no id)"))
     if "<!-- vh:toc -->" in text and '<main class="vh-main">' in text:
-        expected = build.toc_html(build.outline(text))
-        if "<!-- vh:toc -->%s<!-- /vh:toc -->" % expected not in text:
+        tree = build.outline(text)
+        if "<!-- vh:toc -->%s<!-- /vh:toc -->" % build.toc_html(tree) not in text:
             errors.append("the side menu is stale: run build.py apply")
+        tabs = build.tabs_html(tree)
+        # a one-body page built before template 10 has no tabs marker, and needs none
+        if ("<!-- vh:tabs -->" in text or tabs) and "<!-- vh:tabs -->%s<!-- /vh:tabs -->" % tabs not in text:
+            errors.append("the tabs are stale or missing: run build.py apply")
+
+    # panes and topics: every section sits in one when the page or the pane uses them
+    errors += page.part_errors
+    panes = [p for p in page.parts if p["kind"] == "pane"]
+    page_topics = [p for p in page.parts if p["kind"] == "topic" and not p["pane"]]
+    for part in page.parts:
+        if panes and part.get("loose"):
+            errors.append("a topic outside every pane, on a page of panes: %s" % part["id"])
+        if part["kind"] == "topic" and not part["sections"]:
+            errors.append("a topic without a section: %s" % part["id"])
+        if part["kind"] == "pane" and not part["sections"]:
+            errors.append("a pane without a section: %s" % part["id"])
+    for section in page.sections:
+        name = section["id"] or "(no id)"
+        if panes and not section["pane"]:
+            errors.append("a section outside every pane, on a page of panes: %s" % name)
+        elif section["pane"] and section["pane"]["topics"] and not section["topic"]:
+            errors.append("a section outside every topic, in a pane of topics: %s" % name)
+        elif not panes and page_topics and not section["topic"]:
+            errors.append("a section outside every topic, on a page of topics: %s" % name)
 
     for note, href in page.note_links:
         if not exists(note):
