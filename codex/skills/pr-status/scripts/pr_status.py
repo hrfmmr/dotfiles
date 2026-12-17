@@ -813,12 +813,14 @@ def cmd_ingest(a):
             print(f"notify-owner\t{owner}\tfrom={sender}\tstate={state}", file=sys.stderr)
         sender = issue = None  # the first reporter owns the PR; a reviewer's report only moves the state
     local = REPORT_STATES.get(state) if state else None
-    if not local and f.get("slack"):
+    if local in (None, "none") and f.get("slack"):
         # A team review request is posted only after the agent review converged and the human
         # approved, so a PR whose agent-review-done report was missed must not stay gated.
         cur = load_table().get(norm_ref(f.get("pr", "")), {}).get("local_state", "")
-        if cur in ("", "none", "agent-review"):
+        if cur in ("", "none", "agent-review", "agent-review-done"):
             local = "agent-review-done"
+        elif local == "none":
+            local = None  # never move a later state back on an "opened" report
     r = upsert(f.get("pr", ""), sender, issue, local, f.get("slack") or None)
     print("\t".join(r.get(c, "") for c in COLS))
 
