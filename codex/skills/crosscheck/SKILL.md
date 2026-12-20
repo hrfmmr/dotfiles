@@ -1,20 +1,20 @@
 ---
 name: crosscheck
 description: >-
-  Coordinate investigation work between the main commander agent (the root
-  session) and one persistent codex fact-check reviewer living in a sibling
-  Herdr pane. The commander investigates and presents conclusions immediately;
-  every substantive factual conclusion (mechanism, causal chain, quantitative
-  comparison, exoneration verdict) is dispatched per-conclusion to the reviewer
-  for independent re-verification against primary data, and corrections come
-  back as diffs. Adopt automatically whenever building factual conclusions from
-  primary data — incident investigation, postmortem, audit, capacity analysis,
-  security review — without an explicit call; also trigger on crosscheck,
-  cross-check my conclusions, fact-check reviewer, commander reviewer pair,
-  verification workflow, second-agent verification. Fact-checking only: code
-  diffs go to herdr-review-loop, plans to herdr-critique-loop, GitHub PR bots
-  to review-codex-loop. Requires HERDR_ENV=1; outside Herdr, skip the checks
-  and label conclusions as unverified.
+  Pair the main commander agent with one persistent codex reviewer in a sibling
+  Herdr pane. The commander investigates and presents conclusions at once; each
+  substantive factual conclusion (mechanism, causal chain, quantitative
+  comparison, exoneration verdict) and each important decision or proposal
+  built on them goes to the reviewer, which re-verifies facts against primary
+  data, then adds one balanced improvement pass (another angle, a gap, over- or
+  under-scoping) instead of strictness for its own sake; corrections come back
+  as diffs. Adopt automatically when building factual conclusions from primary
+  data (incident investigation, postmortem, audit, capacity analysis, security
+  review) or before an important decision; also trigger on crosscheck,
+  fact-check reviewer, second-agent verification, third-party review. Code
+  diffs go to herdr-review-loop, iterative plan
+  critique to herdr-critique-loop, GitHub PR bots to review-codex-loop.
+  Requires HERDR_ENV=1; outside Herdr, label conclusions as unverified.
 ---
 
 # crosscheck
@@ -22,19 +22,22 @@ description: >-
 Run investigations as a two-agent pair: the **commander** (you, root) owns the
 investigation, the tempo, and the user conversation; one persistent **reviewer**
 (codex, sibling Herdr pane) independently re-verifies each substantive factual
-conclusion against primary data. Conclusions ship to the user immediately;
-verification runs behind them; corrections land as diffs.
+conclusion against primary data, then points out room for improvement with a
+sense of balance. Conclusions ship to the user immediately; verification runs
+behind them; corrections land as diffs.
 
 ## Boundary
 
-Fact-checking of factual claims only. Route other review work to its owner:
+Fact-checking of factual claims, plus one balanced improvement pass on the
+conclusions, decisions, and proposals built on them. Route other review work to
+its owner:
 
 | Target | Skill |
 |---|---|
 | Code diff / working tree | `herdr-review-loop` |
 | Plan / non-code artifact | `herdr-critique-loop` |
 | GitHub PR via `@codex` bot | `review-codex-loop` |
-| Factual conclusions from investigation | **this skill** |
+| Factual conclusions, and decisions or proposals built on them | **this skill** |
 
 Unlike the loop skills, crosscheck has no convergence loop: one verify pass per
 conclusion, corrections folded back, done. Compose the base `herdr` skill for
@@ -65,7 +68,8 @@ every pane/agent command.
 
 Mandatory — any conclusion that is substantive: a mechanism, a causal ordering,
 a quantitative comparison, an exoneration verdict (ruling something out), or
-anything bound for an issue record, a report, or a decision. Exempt — trivial
+anything bound for an issue record, a report, or a decision. Also check an
+important decision or proposal before it goes to the human. Exempt — trivial
 single-value reads (a config value, a monitor state) where the read itself is
 the proof.
 
@@ -87,9 +91,12 @@ conclusion left unchecked becomes the foundation of the next query.
 Write each request as a numbered scratchpad file (`factcheck_<N>_<slug>.md`)
 containing, in order:
 
-1. **Role framing** — third-party fact-checker; verify the listed claims
-   against primary data (or re-derive them); no design review, no improvement
-   proposals, read-only, single pass.
+1. **Role framing** — third-party reviewer with a sense of balance; read-only,
+   single pass. First verify the listed claims against primary data (or
+   re-derive them). Then point out room for improvement: a different angle, a
+   gap, something over- or under-scoped, a simpler way. Weigh each point by
+   what it changes for the decision; do not nitpick wording or demand rigor
+   beyond what the decision needs.
 2. **Environment** — the read-only tools/wrappers available, auth state, and
    any known tool traps for the data sources involved (storage flags, tag
    quirks, rollup pitfalls) so the reviewer does not burn its budget
@@ -103,7 +110,9 @@ containing, in order:
    as speculation; ask the reviewer only to confirm the labeling.
 6. **Output format** — a table of claim | verdict (Confirmed / Needs
    correction / Unverifiable) | evidence and comments, then an overall
-   assessment, then a list of problems found. Ask for numbers, not adjectives.
+   assessment, then a list of problems found, then up to about five
+   improvement points, each with why it matters and a concrete suggestion
+   (none is a valid answer). Ask for numbers, not adjectives.
 7. **Constraints** — read-only mandate, no writes to trackers/dashboards, and a
    word budget.
 
@@ -132,6 +141,9 @@ Session-tested; each rule below guards against a failure actually hit.
 - **Confirmed** — keep the claim; no user-facing noise.
 - **Needs correction** — correct the conclusion, report the diff to the user,
   propagate the correction into every record already written.
+- **Improvement points** — advice, not verdicts. Triage each: adopt now, defer
+  as a follow-up, or decline with a one-line reason. Say which ones you adopted
+  when you report the result.
 - **Unverifiable** — either run the follow-up measurement that would decide it
   (when one query away) or demote the claim to an explicit unknown in reports.
   Never leave the original wording standing as if verified.
@@ -148,3 +160,5 @@ Session-tested; each rule below guards against a failure actually hit.
   "verification in flight" label is for).
 - Quietly upgrading Unverifiable to fact because the original number "looked
   right".
+- Asking only for strict verification when the next step is a judgment, or
+  letting the improvement pass turn into nitpicking.
