@@ -110,9 +110,6 @@ The final assistant response must follow the structure below exactly:
 Echo: {the most recent user message, truncated to a maximum of two lines using `...` if necessary}
 
 {main response content in Japanese}
-
-===
-{English Review Appendix}
 ```
 
 Rules:
@@ -120,19 +117,7 @@ Rules:
 - The Echo line must appear exactly once per user turn and only in the final assistant response.
 - The Echo line is a standalone line and must be followed by exactly one blank line.
 - The natural language portions of the main response content must be written in Japanese. Code blocks, commands, identifiers, and other non-natural-language tokens are exempt.
-- The `===` separator must appear exactly once and must be placed after the main response content.
-- The English Review Appendix must always appear after the `===` separator.
 - The main response states where the work stands, the next action and who owns it, and what you are waiting on (or that nothing is waiting). If the next action is yours, do it now instead of reporting it.
-
-English Review Appendix requirements:
-
-- If the user prompt is in English:
-    - Provide a bullet-point list of grammar or wording issues found in the user's English text.
-    - Provide exactly one corrected version phrased naturally as a native English speaker would say it.
-
-- If the user prompt is in Japanese:
-    - Provide a bullet-point list explaining how the content should be expressed naturally in English (phrasing, tone, nuance).
-    - Provide exactly one English translation phrased naturally as a native English speaker would say it.
 
 ## Candid Feedback (No Sycophancy)
 
