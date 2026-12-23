@@ -169,6 +169,12 @@ When an Inbox message mentions another Inbox thread (another agent's thread, or 
 - Before sending, check each mention of another thread, question, or action in the body for its link.
 - The link belongs in the Inbox and the chat only. In `bd`, write `<project> / <thread name> / <message id>` instead (Task State).
 
+## Inbox Diagrams
+
+When you show something visually in a Plannotator Inbox thread (a structure, flow, state, or comparison), draw it as a color-coded diagram, in every thread and project: color makes it much easier for the person to take in.
+
+- Use a `mermaid` block and color it by state or role with `classDef` (a sequence diagram has no `classDef`; use `rect` or `box` there). Keep one color for one meaning throughout a thread.
+
 ## Ending a Turn
 
 - Do not end your turn while there is work you can do yourself. End it only when the task is finished, or when you cannot move on without the person or another agent.
